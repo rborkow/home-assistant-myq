@@ -22,6 +22,8 @@ _MAX_STORED = 2_000_000_000
 
 @dataclass(frozen=True, slots=True)
 class RecordingResult:
+    """A published clip and the measurements used to validate it."""
+
     path: str
     frames: int
     media_seconds: float
@@ -93,7 +95,7 @@ async def _publish_recording(
             # Shield again so repeated cancellation cannot leave its filesystem worker running.
 
 
-async def record_keypad(
+async def record_keypad(  # noqa: C901 - one linear capture/validate/publish pipeline
     stream: TendLiveStream,
     seconds: int,
     directory: Path,

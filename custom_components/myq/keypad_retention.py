@@ -36,6 +36,8 @@ def _remove_owned(root: Path, name: str, identity: dict[str, object]) -> bool:
 
 
 class KeypadRecordings:
+    """Ownership ledger and retention for clips this integration published."""
+
     def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
         dirs = hass.config.media_dirs
         self.media_dir_id = "local" if "local" in dirs else next(iter(dirs), "local")
@@ -48,9 +50,11 @@ class KeypadRecordings:
         self._lock = asyncio.Lock()
 
     async def async_load(self) -> None:
+        """Load the persisted ownership ledger."""
         self._clips = await self._store.async_load() or {}
 
     async def async_add(self, path: str, *, serial: str | None = None) -> None:
+        """Enroll a freshly published clip so retention may later remove it."""
         candidate = Path(path)
         if candidate.parent != self.root or not _NAME.fullmatch(candidate.name):
             raise ValueError("Unexpected managed recording path")
@@ -82,6 +86,7 @@ class KeypadRecordings:
         )
 
     async def async_cleanup(self, days: int) -> None:
+        """Delete enrolled clips older than ``days``; 0 keeps them indefinitely."""
         if days <= 0:
             return
         async with self._lock:

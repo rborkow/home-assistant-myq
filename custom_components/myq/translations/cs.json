@@ -76,7 +76,7 @@
     "abort": {
       "already_configured": "Tento účet MyQ už je připojen. Další nastavení není potřeba.",
       "cannot_connect": "Ověření proběhlo úspěšně, ale služba vyhledávání zařízení MyQ není dostupná.",
-      "no_devices": "V tomto účtu MyQ nebyla nalezena žádná garážová vrata ani kamery.",
+      "no_devices": "V tomto účtu MyQ nebyla nalezena žádná garážová vrata, kamery ani ovladače osvětlení.",
       "reauth_successful": "MyQ bylo úspěšně znovu připojeno.",
       "unknown": "MyQ vrátilo neočekávanou odpověď."
     }
@@ -102,6 +102,17 @@
       },
       "active_fault": {
         "name": "Aktivní porucha"
+      },
+      "keypad_streaming": {
+        "name": "Přenos videa"
+      },
+      "keypad_session_problem": {
+        "name": "Problém s relací"
+      }
+    },
+    "light": {
+      "work_light": {
+        "name": "Osvětlení"
       }
     },
     "cover": {
@@ -111,16 +122,70 @@
     },
     "sensor": {
       "battery_backup_state": {
-        "name": "Stav záložní baterie"
+        "name": "Stav záložní baterie",
+        "state": {
+          "charged": "Nabito"
+        }
       },
       "absolute_cycle_count": {
-        "name": "Celkový počet cyklů"
+        "name": "Celkový počet cyklů",
+        "unit_of_measurement": "cykly"
       },
       "service_cycle_count": {
-        "name": "Cykly od servisu"
+        "name": "Cykly od servisu",
+        "unit_of_measurement": "cykly"
       },
       "last_activation_source": {
-        "name": "Zdroj poslední aktivace"
+        "name": "Zdroj poslední aktivace",
+        "state": {
+          "myq_app": "Aplikace MyQ"
+        }
+      },
+      "keypad_battery": {
+        "name": "Baterie"
+      },
+      "keypad_power_state": {
+        "name": "Hlášený stav napájení",
+        "state": {
+          "fp": "Plný výkon",
+          "lpds": "Hluboký spánek"
+        }
+      },
+      "keypad_power_sample_time": {
+        "name": "Čas měření baterie"
+      },
+      "keypad_session_state": {
+        "name": "Stav relace",
+        "state": {
+          "idle": "Nečinný",
+          "connecting": "Připojování",
+          "streaming": "Přenos videa",
+          "error": "Chyba"
+        }
+      },
+      "keypad_session_errors": {
+        "name": "Chyby relace"
+      },
+      "keypad_startup_time": {
+        "name": "Doba posledního spuštění"
+      },
+      "keypad_active_consumers": {
+        "name": "Aktivní odběratelé videa"
+      },
+      "keypad_credential_renewals": {
+        "name": "Obnovení přihlašovacích údajů"
+      },
+      "keypad_transport": {
+        "name": "Přenos videa",
+        "state": {
+          "idle": "Nečinný",
+          "lan": "Místní síť",
+          "p2p": "Přímé spojení",
+          "cloud_relay": "Přenos přes cloud"
+        }
+      },
+      "keypad_snapshot_time": {
+        "name": "Čas pořízení snímku"
       },
       "keypad_recording_status": {
         "name": "Stav nahrávání"
@@ -135,27 +200,79 @@
       }
     },
     "button": {
+      "keypad_refresh_power": {
+        "name": "Aktualizovat stav baterie a napájení"
+      },
       "keypad_record": {
         "name": "Nahrát klip"
       },
       "keypad_cancel_recording": {
         "name": "Zrušit nahrávání"
       }
+    },
+    "switch": {
+      "lockmode": {
+        "name": "Blokování dálkových ovladačů"
+      },
+      "worklight_settings": {
+        "name": "Osvětlení aktivované pohybem"
+      }
+    },
+    "number": {
+      "timetoclose": {
+        "name": "Časovač automatického zavření"
+      },
+      "lighttimer": {
+        "name": "Doba svícení"
+      }
     }
   },
   "exceptions": {
+    "work_light_unsupported": {
+      "message": "Kamera nehlásí podporu ovládání pracovního světla."
+    },
     "command_failed": {
       "message": "Příkaz MyQ pro garážová vrata selhal."
     },
     "camera_image_failed": {
       "message": "Snímek z kamery MyQ se nepodařilo načíst."
+    },
+    "invalid_auth": {
+      "message": "MyQ odmítlo uložené přihlášení. Znovu ověřte účet."
+    },
+    "cannot_connect": {
+      "message": "Nelze se připojit k MyQ."
+    },
+    "api_error": {
+      "message": "Neočekávaná chyba MyQ. Podrobnosti najdete v protokolech."
+    },
+    "update_failed": {
+      "message": "Údaje zařízení MyQ se nepodařilo aktualizovat."
+    },
+    "keypad_power_refresh_failed": {
+      "message": "Stav baterie a napájení klávesnice se nepodařilo aktualizovat."
+    },
+    "keypad_recording_not_keypad": {
+      "message": "Vyberte kameru Video Keypad."
+    },
+    "keypad_recording_active": {
+      "message": "Záznam z klávesnice již probíhá."
+    },
+    "keypad_recording_duration_invalid": {
+      "message": "Délka záznamu musí být 5 až 300 sekund."
+    },
+    "keypad_recording_cooldown": {
+      "message": "Prodleva mezi záznamy z klávesnice ještě neuplynula."
+    },
+    "keypad_camera_unavailable": {
+      "message": "Kamera klávesnice není dostupná."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "MyQ",
-        "description": "Vyžaduje příjem živého videa ze soukromé IP adresy kamery v místní síti. Ověření přístupu a navázání spojení stále probíhají přes cloud. Pokud kamera není v místní síti dostupná, přehrávání selže a veřejná adresa se nepoužije. Změna této volby ukončí aktivní spojení s kamerou. Snímky z kamery se nadále načítají z cloudu.\n\nNastavte výchozí hodnoty pro nahrávání z videoklávesnice. Doba uchování platí pro nově pořízené klipy. Hodnota 0 je uchová bez časového omezení. Delší nebo častější nahrávání zvyšuje spotřebu baterie.",
+        "title": "Přenos videa z kamery",
+        "description": "Vyžaduje příjem živého videa ze soukromé IP adresy kamery v místní síti. Ověření přístupu a navázání spojení stále probíhají přes cloud. Pokud kamera není v místní síti dostupná, přehrávání selže a veřejná adresa se nepoužije. Změna této volby ukončí aktivní spojení s kamerou. Snímky z kamery se nadále načítají z cloudu.",
         "data": {
           "camera_lan_only": "Přijímat živé video pouze z místní sítě",
           "recording_duration": "Výchozí délka nahrávky (sekundy)",

@@ -3,8 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypedDict
 
+WORKLIGHT_CAMERA_TYPE = "sgcwlcam1"
+
 
 class StoredTokens(TypedDict):
+    """Serializable OAuth credentials retained in an account configuration entry."""
+
     access_token: str
     refresh_token: str
     expires_at: float
@@ -12,6 +16,8 @@ class StoredTokens(TypedDict):
 
 @dataclass(frozen=True, slots=True)
 class OAuthTokens:
+    """An immutable access token, refresh token and absolute expiry."""
+
     access_token: str
     refresh_token: str
     expires_at: float
@@ -19,16 +25,31 @@ class OAuthTokens:
 
 @dataclass(frozen=True, slots=True)
 class MyQAccount:
+    """The account identity required to discover and control its devices."""
+
     account_id: str
     name: str
 
 
 @dataclass(frozen=True, slots=True)
 class MyQCamera:
+    """A discovered camera identity and its optional availability metadata."""
+
     serial_number: str
     online: bool | None = None
     device_model: str | None = None
     name: str | None = None
+    device_type: str | None = None
+
+    @property
+    def is_worklight(self) -> bool:
+        """Identify a camera registered as a Work Light in the myQ inventory."""
+        return self.device_type is not None and self.device_type.lower() == WORKLIGHT_CAMERA_TYPE
+
+    @property
+    def is_video_keypad(self) -> bool:
+        """Identify Video Keypads by their reported device model."""
+        return self.device_model == "vkp-camera"
 
     @property
     def serial_prefix(self) -> str | None:
@@ -46,6 +67,8 @@ class MyQCamera:
 
 @dataclass(frozen=True, slots=True)
 class GarageDoor:
+    """A discovered opener state and the optional diagnostics reported for it."""
+
     account_id: str
     serial_number: str
     name: str
@@ -94,11 +117,35 @@ class GarageDoor:
 
 
 @dataclass(frozen=True, slots=True)
+class MyQLight:
+    """A standalone light control and its reported power state."""
+
+    account_id: str
+    serial_number: str
+    name: str
+    device_model: str | None
+    lamp_state: str | None
+    online: bool | None
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return the reported power state without treating unknown as off."""
+        match self.lamp_state:
+            case "on":
+                return True
+            case "off":
+                return False
+            case _:
+                return None
+
+
+@dataclass(frozen=True, slots=True)
 class MyQDevices:
-    """One discovery result containing doors and cameras from all accounts."""
+    """One discovery result containing supported devices from all accounts."""
 
     doors: tuple[GarageDoor, ...] = ()
     cameras: tuple[MyQCamera, ...] = ()
+    lights: tuple[MyQLight, ...] = ()
 
     @property
     def standalone_cameras(self) -> tuple[MyQCamera, ...]:

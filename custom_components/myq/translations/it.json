@@ -76,7 +76,7 @@
     "abort": {
       "already_configured": "Questo account MyQ è già configurato. Non è necessario configurarlo di nuovo.",
       "cannot_connect": "Autenticazione riuscita, ma il servizio di rilevamento dei dispositivi MyQ non è raggiungibile.",
-      "no_devices": "Nessuna porta del garage o telecamera trovata in questo account MyQ.",
+      "no_devices": "Nessuna porta del garage, telecamera o dispositivo di controllo delle luci trovato in questo account MyQ.",
       "reauth_successful": "MyQ è stato riconnesso correttamente.",
       "unknown": "MyQ ha restituito una risposta imprevista."
     }
@@ -102,6 +102,17 @@
       },
       "active_fault": {
         "name": "Guasto attivo"
+      },
+      "keypad_streaming": {
+        "name": "Trasmissione video"
+      },
+      "keypad_session_problem": {
+        "name": "Problema di sessione"
+      }
+    },
+    "light": {
+      "work_light": {
+        "name": "Luce di cortesia"
       }
     },
     "cover": {
@@ -111,16 +122,70 @@
     },
     "sensor": {
       "battery_backup_state": {
-        "name": "Stato della batteria di riserva"
+        "name": "Stato della batteria di riserva",
+        "state": {
+          "charged": "Carica"
+        }
       },
       "absolute_cycle_count": {
-        "name": "Numero totale di cicli"
+        "name": "Numero totale di cicli",
+        "unit_of_measurement": "cicli"
       },
       "service_cycle_count": {
-        "name": "Cicli dalla manutenzione"
+        "name": "Cicli dalla manutenzione",
+        "unit_of_measurement": "cicli"
       },
       "last_activation_source": {
-        "name": "Origine dell'ultima attivazione"
+        "name": "Origine dell'ultima attivazione",
+        "state": {
+          "myq_app": "App MyQ"
+        }
+      },
+      "keypad_battery": {
+        "name": "Batteria"
+      },
+      "keypad_power_state": {
+        "name": "Stato di alimentazione segnalato",
+        "state": {
+          "fp": "Piena potenza",
+          "lpds": "Sospensione profonda"
+        }
+      },
+      "keypad_power_sample_time": {
+        "name": "Ora del rilevamento della batteria"
+      },
+      "keypad_session_state": {
+        "name": "Stato della sessione",
+        "state": {
+          "idle": "Inattivo",
+          "connecting": "Connessione in corso",
+          "streaming": "Trasmissione in corso",
+          "error": "Errore"
+        }
+      },
+      "keypad_session_errors": {
+        "name": "Errori di sessione"
+      },
+      "keypad_startup_time": {
+        "name": "Durata dell’ultimo avvio"
+      },
+      "keypad_active_consumers": {
+        "name": "Destinatari video attivi"
+      },
+      "keypad_credential_renewals": {
+        "name": "Rinnovi delle credenziali"
+      },
+      "keypad_transport": {
+        "name": "Trasporto video",
+        "state": {
+          "idle": "Inattivo",
+          "lan": "Rete locale",
+          "p2p": "Connessione diretta",
+          "cloud_relay": "Relay cloud"
+        }
+      },
+      "keypad_snapshot_time": {
+        "name": "Ora dell’istantanea"
       },
       "keypad_recording_status": {
         "name": "Stato della registrazione"
@@ -135,27 +200,79 @@
       }
     },
     "button": {
+      "keypad_refresh_power": {
+        "name": "Aggiorna batteria e alimentazione"
+      },
       "keypad_record": {
         "name": "Registra clip"
       },
       "keypad_cancel_recording": {
         "name": "Annulla registrazione"
       }
+    },
+    "switch": {
+      "lockmode": {
+        "name": "Blocco dei telecomandi"
+      },
+      "worklight_settings": {
+        "name": "Luce attivata dal movimento"
+      }
+    },
+    "number": {
+      "timetoclose": {
+        "name": "Timer di chiusura automatica"
+      },
+      "lighttimer": {
+        "name": "Durata della luce"
+      }
     }
   },
   "exceptions": {
+    "work_light_unsupported": {
+      "message": "La videocamera non segnala il supporto per il controllo della luce di lavoro."
+    },
     "command_failed": {
       "message": "Il comando MyQ per la porta del garage non è riuscito."
     },
     "camera_image_failed": {
       "message": "Impossibile recuperare un’immagine dalla telecamera MyQ."
+    },
+    "invalid_auth": {
+      "message": "MyQ ha rifiutato l'accesso salvato. Autentica di nuovo l'account."
+    },
+    "cannot_connect": {
+      "message": "Impossibile connettersi a MyQ."
+    },
+    "api_error": {
+      "message": "Errore MyQ imprevisto. Controlla i log per i dettagli."
+    },
+    "update_failed": {
+      "message": "Impossibile aggiornare i dati dei dispositivi MyQ."
+    },
+    "keypad_power_refresh_failed": {
+      "message": "Impossibile aggiornare lo stato della batteria e dell’alimentazione del tastierino."
+    },
+    "keypad_recording_not_keypad": {
+      "message": "Seleziona una telecamera Video Keypad."
+    },
+    "keypad_recording_active": {
+      "message": "È già in corso una registrazione del tastierino."
+    },
+    "keypad_recording_duration_invalid": {
+      "message": "La durata della registrazione deve essere compresa tra 5 e 300 secondi."
+    },
+    "keypad_recording_cooldown": {
+      "message": "L'attesa tra le registrazioni del tastierino è ancora attiva."
+    },
+    "keypad_camera_unavailable": {
+      "message": "La telecamera del tastierino non è disponibile."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "MyQ",
-        "description": "Richiede che il video in diretta provenga dall’indirizzo IP privato della videocamera sulla rete locale. L’autorizzazione e la configurazione della connessione richiedono ancora l’accesso al cloud. Se la videocamera non è raggiungibile sulla rete locale, la riproduzione non riesce e non viene usato un indirizzo pubblico. La modifica di questa opzione chiude le sessioni attive della videocamera. Le istantanee continuano a essere recuperate dal cloud.\n\nScegli le impostazioni predefinite per le registrazioni del tastierino video. Il periodo di conservazione si applica alle nuove clip. Imposta 0 per conservarle a tempo indeterminato. Registrazioni più lunghe o frequenti consumano più batteria.",
+        "title": "Trasmissione video della videocamera",
+        "description": "Richiede che il video in diretta provenga dall’indirizzo IP privato della videocamera sulla rete locale. L’autorizzazione e la configurazione della connessione richiedono ancora l’accesso al cloud. Se la videocamera non è raggiungibile sulla rete locale, la riproduzione non riesce e non viene usato un indirizzo pubblico. La modifica di questa opzione chiude le sessioni attive della videocamera. Le istantanee continuano a essere recuperate dal cloud.",
         "data": {
           "camera_lan_only": "Usa solo la rete locale per il video in diretta",
           "recording_duration": "Durata predefinita della registrazione (secondi)",

@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Callable, Mapping
+import logging
+from collections.abc import Callable
 from time import monotonic
-from typing import cast
+from typing import Literal, Never, cast
+from urllib.parse import quote
 
 from aiohttp import ClientSession
 
@@ -15,20 +17,35 @@ from .const import (
     BRAND_ID,
     DEVICES_BASE_URL,
     GARAGE_DEVICES_BASE_URL,
+    LIGHT_DEVICES_BASE_URL,
     TEND_API_BASE_URL,
     TEND_LOCALE,
     TEND_PARTNER_ID,
     USER_AGENT,
 )
-from .exceptions import MyQApiError, MyQAuthenticationError
-from .models import GarageDoor, MyQAccount, MyQCamera, MyQDevices
+from .discovery import parse_garage_door, parse_light
+from .exceptions import (
+    MyQApiError,
+    MyQAuthenticationError,
+    MyQForbiddenError,
+    MyQUnsupportedDeviceError,
+)
+from .keypad_state import KeypadPower
+from .keypad_wake import async_wake_keypad
+from .models import WORKLIGHT_CAMERA_TYPE, GarageDoor, MyQAccount, MyQCamera, MyQDevices, MyQLight
 from .oauth import MyQAuth
+from .opener_settings import REMOTE_TYPES, OpenerSetting
 from .request_limits import RequestCooldown
+from .worklight import WorkLightCommand, worklight_is_on, worklight_power_update
 
 type HeadersFn = Callable[[str], dict[str, str]]
 
+_LOGGER = logging.getLogger(__name__)
+
 
 class MyQClient:
+    """Access account devices and camera metadata with shared OAuth and cooldowns."""
+
     def __init__(self, session: ClientSession, auth: MyQAuth) -> None:
         self._session = session
         self._auth = auth
@@ -40,6 +57,28 @@ class MyQClient:
     async def async_access_token(self) -> str:
         """Return the current OAuth token for Tend camera signaling."""
         return await self._auth.async_access_token()
+
+    async def async_prepare_keypad(self, camera: MyQCamera) -> str | None:
+        """Prepare only a battery keypad, retaining this client's refresh ownership."""
+        if not camera.is_video_keypad:
+            return None
+
+        async def request(method: str, url: str, body: dict[str, object] | None) -> bytes:
+            return await self._async_request(
+                method,
+                url,
+                _metadata_headers,
+                json_body=body,
+                allow_redirects=False,
+                max_body_bytes=1_024_000,
+            )
+
+        device = await async_wake_keypad(camera.tend_device_id, request)
+        if "id" in device and device["id"] != camera.tend_device_id:
+            raise MyQApiError("Tend returned a different camera identity")
+        if "id" in device and "alias" in device:
+            return _camera_alias(camera, device)
+        return None
 
     async def async_get_accounts(self) -> tuple[MyQAccount, ...]:
         """Refresh account membership less frequently than device state."""
@@ -82,7 +121,7 @@ class MyQClient:
         return tuple(accounts)
 
     async def async_get_devices(self) -> MyQDevices:
-        """Discover doors and cameras together without retaining a partial result."""
+        """Discover supported devices together without retaining a partial result."""
         accounts = await self.async_get_accounts()
         groups = await asyncio.gather(
             *(self._async_get_account_devices(account) for account in accounts)
@@ -91,13 +130,53 @@ class MyQClient:
         return MyQDevices(
             doors=tuple(door for group in groups for door in group.doors),
             cameras=tuple(cameras.values()),
+            lights=tuple(light for group in groups for light in group.lights),
         )
 
     async def async_open_door(self, door: GarageDoor) -> None:
+        """Request opening for the door in its owning account."""
         await self._async_command(door, "open")
 
     async def async_close_door(self, door: GarageDoor) -> None:
+        """Request closing for the door in its owning account."""
         await self._async_command(door, "close")
+
+    async def async_turn_on_light(self, light: MyQLight) -> None:
+        """Turn on a standalone light control in its owning account."""
+        await self._async_light_command(light, "on")
+
+    async def async_turn_off_light(self, light: MyQLight) -> None:
+        """Turn off a standalone light control in its owning account."""
+        await self._async_light_command(light, "off")
+
+    async def _async_light_command(self, light: MyQLight, command: Literal["on", "off"]) -> None:
+        url = (
+            f"{LIGHT_DEVICES_BASE_URL}/api/v6.0/accounts/{quote(light.account_id, safe='')}/"
+            f"lamps/{quote(light.serial_number, safe='')}/{command}"
+        )
+        await self._async_request("PUT", url)
+
+    async def async_get_worklight_state(self, camera: MyQCamera) -> bool:
+        """Read the camera's own work light switch."""
+        async with asyncio.timeout(15):
+            return worklight_is_on(await self._async_camera_metadata(camera))
+
+    async def async_set_worklight(self, camera: MyQCamera, *, command: WorkLightCommand) -> None:
+        """Set or toggle the camera's work light without changing other lights."""
+        async with asyncio.timeout(15):
+            _LOGGER.debug("Reading camera light settings before work light command %s", command)
+            metadata = await self._async_camera_metadata(camera)
+            update = worklight_power_update(metadata, command=command)
+            if update is not None:
+                _LOGGER.debug("Sending camera light settings for the requested power change")
+                await self._async_request(
+                    "PUT",
+                    f"{TEND_API_BASE_URL}/devices/{camera.tend_device_id}/settings",
+                    _metadata_headers,
+                    json_body=update,
+                    allow_redirects=False,
+                    max_body_bytes=1_024_000,
+                )
 
     async def async_get_camera_image(self, camera: MyQCamera) -> bytes:
         """Return the latest JPEG image supplied by Tend."""
@@ -110,20 +189,34 @@ class MyQClient:
             raise MyQApiError("Tend returned a camera snapshot that is not a JPEG")
         return image
 
-    async def async_get_camera_alias(self, camera: MyQCamera) -> str:
-        """Resolve one camera's signaling destination from its Tend device ID."""
+    async def _async_camera_metadata(self, camera: MyQCamera) -> dict[str, object]:
+        if not camera.tend_device_id.isdecimal():
+            raise MyQApiError("Invalid camera video identifier")
         payload = await self._async_request_json(
-            "GET", f"{TEND_API_BASE_URL}/devices/{camera.tend_device_id}", _tend_headers
+            "GET",
+            f"{TEND_API_BASE_URL}/devices/{camera.tend_device_id}",
+            _metadata_headers,
+            bounded=True,
         )
         if payload.get("id") != camera.tend_device_id:
             raise MyQApiError("Tend returned a different camera identity")
-        alias = payload.get("alias")
-        if not isinstance(alias, str):
-            raise MyQApiError("Tend returned a camera without a signaling alias")
-        owner, separator, device = alias.partition(":")
-        if not owner or not separator or not device:
-            raise MyQApiError("Tend returned an invalid signaling alias")
-        return alias
+        return payload
+
+    async def async_get_keypad_power(self, camera: MyQCamera) -> KeypadPower:
+        """Read this keypad's reported power with one explicit metadata GET."""
+        if not camera.is_video_keypad:
+            raise MyQApiError("Camera is not a Video Keypad")
+        async with asyncio.timeout(15):
+            metadata = await self._async_camera_metadata(camera)
+        try:
+            return KeypadPower.from_device(metadata)
+        except ValueError:
+            raise MyQApiError("Keypad returned an invalid power report") from None
+
+    async def async_get_camera_alias(self, camera: MyQCamera) -> str:
+        """Resolve one camera's signaling destination from its Tend device ID."""
+        payload = await self._async_camera_metadata(camera)
+        return _camera_alias(camera, payload)
 
     async def _async_get_account_devices(
         self,
@@ -133,19 +226,28 @@ class MyQClient:
             "GET",
             f"{DEVICES_BASE_URL}/api/v6.2/Accounts/{account.account_id}/Devices",
         )
+        _LOGGER.debug("myQ devices response: %r", payload)
         raw_items = payload.get("items")
         if not isinstance(raw_items, list):
             raise MyQApiError("MyQ device discovery returned no item list")
 
         door_items: list[dict[str, object]] = []
         cameras: dict[str, MyQCamera] = {}
+        lights: list[MyQLight] = []
         for raw_item in raw_items:
             if not isinstance(raw_item, dict):
                 raise MyQApiError("MyQ returned an invalid device")
             item = cast(dict[str, object], raw_item)
-            match item.get("device_family"):
+            raw_type = item.get("device_type")
+            device_type = raw_type.lower() if isinstance(raw_type, str) else None
+            family = item.get("device_family")
+            if device_type == WORKLIGHT_CAMERA_TYPE:
+                family = "camera"
+            match family:
                 case "garagedoor":
                     door_items.append(item)
+                case "lamp":
+                    lights.append(parse_light(account.account_id, item))
                 case "camera":
                     serial_number = item.get("serial_number")
                     if isinstance(serial_number, str) and serial_number:
@@ -156,23 +258,66 @@ class MyQClient:
                             _online(item.get("state")),
                             model if isinstance(model, str) else None,
                             name if isinstance(name, str) else None,
+                            device_type,
                         )
         return MyQDevices(
-            doors=tuple(_garage_door(account.account_id, item, cameras) for item in door_items),
+            doors=tuple(
+                parse_garage_door(account.account_id, item, cameras) for item in door_items
+            ),
             cameras=tuple(cameras.values()),
+            lights=tuple(lights),
+        )
+
+    async def async_read_opener_setting(
+        self, door: GarageDoor, setting: OpenerSetting
+    ) -> int | bool | None:
+        """Return the setting when the opener supports it and the account can read it."""
+        if setting is OpenerSetting.LOCK_MODE and door.in_vacation_mode is None:
+            return None
+        path = "accessories" if setting is OpenerSetting.LOCK_MODE else setting.value
+        try:
+            async with asyncio.timeout(15):
+                payload = await self._async_request_json(
+                    "GET", _opener_url(door, path), bounded=True
+                )
+        except MyQForbiddenError:
+            return None
+        if setting is OpenerSetting.LOCK_MODE:
+            remotes = payload.get("gdo_transmitter_names")
+            if isinstance(remotes, list) and any(
+                isinstance(remote, dict)
+                and isinstance(remote_type := remote.get("transmitter_type"), str)
+                and remote_type in REMOTE_TYPES
+                for remote in remotes
+            ):
+                return door.in_vacation_mode
+            return None
+        return setting.read(payload)
+
+    async def async_write_opener_setting(
+        self, door: GarageDoor, setting: OpenerSetting, value: int | bool
+    ) -> None:
+        """Apply one validated setting to its owning opener."""
+        await self._async_request(
+            "PUT",
+            _opener_url(door, setting.value),
+            json_body=setting.payload(value),
+            allow_redirects=False,
         )
 
     async def _async_command(self, door: GarageDoor, command: str) -> None:
-        url = (
-            f"{GARAGE_DEVICES_BASE_URL}/api/v6.0/accounts/{door.account_id}/"
-            f"door_openers/{door.serial_number}/{command}"
-        )
-        await self._async_request("PUT", url)
+        await self._async_request("PUT", _opener_url(door, command))
 
     async def _async_request_json(
-        self, method: str, url: str, headers: HeadersFn | None = None
+        self, method: str, url: str, headers: HeadersFn | None = None, *, bounded: bool = False
     ) -> dict[str, object]:
-        body = await self._async_request(method, url, headers)
+        body = (
+            await self._async_request(
+                method, url, headers, allow_redirects=False, max_body_bytes=1_024_000
+            )
+            if bounded
+            else await self._async_request(method, url, headers)
+        )
         try:
             parsed = json.loads(body)
         except (UnicodeDecodeError, json.JSONDecodeError) as error:
@@ -186,22 +331,74 @@ class MyQClient:
         method: str,
         url: str,
         headers: HeadersFn | None = None,
+        *,
+        json_body: dict[str, object] | None = None,
+        allow_redirects: bool | None = None,
+        max_body_bytes: int | None = None,
     ) -> bytes:
         self._request_cooldown.check(url)
         access_token = await self._auth.async_access_token()
         self._request_cooldown.check(url)
-        async with self._session.request(
-            method,
-            url,
-            headers=(headers or _api_headers)(access_token),
-        ) as response:
-            body = await response.read()
+        request_headers = (headers or _api_headers)(access_token)
+        if allow_redirects is None:
+            request = self._session.request(method, url, headers=request_headers)
+        else:
+            request = self._session.request(
+                method,
+                url,
+                headers=request_headers,
+                json=json_body,
+                allow_redirects=allow_redirects,
+            )
+        async with request as response:
+            if max_body_bytes is None:
+                body = await response.read()
+            else:
+                received = bytearray()
+                async for chunk in response.content.iter_chunked(65536):
+                    received.extend(chunk)
+                    if len(received) > max_body_bytes:
+                        raise MyQApiError("MyQ response exceeds size limit")
+                body = bytes(received)
             self._request_cooldown.check_response(url, response.status, response.headers)
-            if response.status in {401, 403}:
-                raise MyQAuthenticationError(f"MyQ returned HTTP {response.status}")
-            if response.status >= 400:
-                raise MyQApiError(f"MyQ returned HTTP {response.status}")
+            if response.status >= (300 if allow_redirects is False else 400):
+                _raise_api_error(response.status, body)
             return body
+
+
+def _raise_api_error(status: int, body: bytes) -> Never:
+    if status == 400:
+        try:
+            problem = json.loads(body)
+        except UnicodeDecodeError, json.JSONDecodeError:
+            problem = None
+        if isinstance(problem, dict) and problem.get("code") == "400.003":
+            _LOGGER.debug("MyQ rejected the device operation (400.003)")
+            raise MyQUnsupportedDeviceError("Device does not support this operation")
+    if status == 401:
+        raise MyQAuthenticationError("MyQ returned HTTP 401")
+    if status == 403:
+        raise MyQForbiddenError("MyQ returned HTTP 403")
+    raise MyQApiError(f"MyQ returned HTTP {status}")
+
+
+def _opener_url(door: GarageDoor, path: str) -> str:
+    return (
+        f"{GARAGE_DEVICES_BASE_URL}/api/v6.0/accounts/{quote(door.account_id, safe='')}/"
+        f"door_openers/{quote(door.serial_number, safe='')}/{path}"
+    )
+
+
+def _camera_alias(camera: MyQCamera, payload: dict[str, object]) -> str:
+    if payload.get("id") != camera.tend_device_id:
+        raise MyQApiError("Tend returned a different camera identity")
+    alias = payload.get("alias")
+    if not isinstance(alias, str):
+        raise MyQApiError("Tend returned a camera without a signaling alias")
+    owner, separator, device = alias.partition(":")
+    if not owner or not separator or not device:
+        raise MyQApiError("Tend returned an invalid signaling alias")
+    return alias
 
 
 def _online(raw_state: object) -> bool | None:
@@ -209,73 +406,6 @@ def _online(raw_state: object) -> bool | None:
         return None
     online = cast(dict[str, object], raw_state).get("online")
     return online if isinstance(online, bool) else None
-
-
-def _garage_door(
-    account_id: str,
-    item: Mapping[str, object],
-    cameras: Mapping[str, MyQCamera],
-) -> GarageDoor:
-    serial_number = item.get("serial_number")
-    name = item.get("name")
-    model = item.get("device_model")
-    raw_state = item.get("state")
-    if not isinstance(serial_number, str):
-        raise MyQApiError("MyQ returned a garage door without a serial number")
-    if raw_state is not None and not isinstance(raw_state, dict):
-        raise MyQApiError("MyQ returned an invalid garage door state")
-    state = cast(dict[str, object], raw_state or {})
-    door_state = state.get("door_state")
-    online = state.get("online")
-    battery_backup_state = state.get("battery_backup_state")
-    in_vacation_mode = state.get("in_vacation_mode")
-    attached_worklight_on = state.get("attached_worklight_on")
-    raw_fault_codes = state.get("active_fault_codes")
-    absolute_cycle_count = state.get("absolute_cycle_count")
-    service_cycle_count = state.get("service_cycle_count")
-    last_device_activation_source = state.get("last_device_activation_source")
-    camera_serial_number = state.get("attached_camera_serial_number")
-    fault_codes = (
-        tuple(code for code in raw_fault_codes if isinstance(code, str))
-        if isinstance(raw_fault_codes, list)
-        else ()
-    )
-    return GarageDoor(
-        account_id=account_id,
-        serial_number=serial_number,
-        name=name if isinstance(name, str) else serial_number,
-        device_model=model if isinstance(model, str) else None,
-        door_state=door_state if isinstance(door_state, str) else None,
-        online=online if isinstance(online, bool) else None,
-        battery_backup_state=(
-            battery_backup_state if isinstance(battery_backup_state, str) else None
-        ),
-        in_vacation_mode=(in_vacation_mode if isinstance(in_vacation_mode, bool) else None),
-        attached_worklight_on=(
-            attached_worklight_on if isinstance(attached_worklight_on, bool) else None
-        ),
-        active_fault_codes=fault_codes,
-        absolute_cycle_count=(
-            absolute_cycle_count
-            if isinstance(absolute_cycle_count, int) and not isinstance(absolute_cycle_count, bool)
-            else None
-        ),
-        service_cycle_count=(
-            service_cycle_count
-            if isinstance(service_cycle_count, int) and not isinstance(service_cycle_count, bool)
-            else None
-        ),
-        last_device_activation_source=(
-            last_device_activation_source
-            if isinstance(last_device_activation_source, str)
-            else None
-        ),
-        camera=(
-            cameras.get(camera_serial_number, MyQCamera(camera_serial_number))
-            if isinstance(camera_serial_number, str) and camera_serial_number
-            else None
-        ),
-    )
 
 
 def _api_headers(access_token: str) -> dict[str, str]:
@@ -295,3 +425,7 @@ def _tend_headers(access_token: str) -> dict[str, str]:
         "SeedonkLocale": TEND_LOCALE,
         "partnerId": TEND_PARTNER_ID,
     }
+
+
+def _metadata_headers(access_token: str) -> dict[str, str]:
+    return {**_api_headers(access_token), **_tend_headers(access_token)}

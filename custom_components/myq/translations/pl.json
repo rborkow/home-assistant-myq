@@ -76,7 +76,7 @@
     "abort": {
       "already_configured": "To konto MyQ jest już skonfigurowane. Ponowna konfiguracja nie jest potrzebna.",
       "cannot_connect": "Uwierzytelnianie powiodło się, ale usługa wykrywania urządzeń MyQ jest niedostępna.",
-      "no_devices": "Na tym koncie MyQ nie znaleziono bram garażowych ani kamer.",
+      "no_devices": "Na tym koncie MyQ nie znaleziono bram garażowych, kamer ani sterowników oświetlenia.",
       "reauth_successful": "Ponowne połączenie z MyQ powiodło się.",
       "unknown": "MyQ zwrócił nieoczekiwaną odpowiedź."
     }
@@ -102,6 +102,17 @@
       },
       "active_fault": {
         "name": "Aktywna usterka"
+      },
+      "keypad_streaming": {
+        "name": "Transmisja wideo"
+      },
+      "keypad_session_problem": {
+        "name": "Problem z sesją"
+      }
+    },
+    "light": {
+      "work_light": {
+        "name": "Oświetlenie"
       }
     },
     "cover": {
@@ -111,16 +122,70 @@
     },
     "sensor": {
       "battery_backup_state": {
-        "name": "Stan akumulatora awaryjnego"
+        "name": "Stan akumulatora awaryjnego",
+        "state": {
+          "charged": "Naładowana"
+        }
       },
       "absolute_cycle_count": {
-        "name": "Łączna liczba cykli"
+        "name": "Łączna liczba cykli",
+        "unit_of_measurement": "cykle"
       },
       "service_cycle_count": {
-        "name": "Cykle od serwisu"
+        "name": "Cykle od serwisu",
+        "unit_of_measurement": "cykle"
       },
       "last_activation_source": {
-        "name": "Źródło ostatniego uruchomienia"
+        "name": "Źródło ostatniego uruchomienia",
+        "state": {
+          "myq_app": "Aplikacja MyQ"
+        }
+      },
+      "keypad_battery": {
+        "name": "Bateria"
+      },
+      "keypad_power_state": {
+        "name": "Zgłoszony stan zasilania",
+        "state": {
+          "fp": "Pełna moc",
+          "lpds": "Głęboki sen"
+        }
+      },
+      "keypad_power_sample_time": {
+        "name": "Czas pomiaru baterii"
+      },
+      "keypad_session_state": {
+        "name": "Stan sesji",
+        "state": {
+          "idle": "Bezczynny",
+          "connecting": "Łączenie",
+          "streaming": "Transmisja",
+          "error": "Błąd"
+        }
+      },
+      "keypad_session_errors": {
+        "name": "Błędy sesji"
+      },
+      "keypad_startup_time": {
+        "name": "Czas trwania ostatniego uruchomienia"
+      },
+      "keypad_active_consumers": {
+        "name": "Aktywni odbiorcy wideo"
+      },
+      "keypad_credential_renewals": {
+        "name": "Odnowienia danych uwierzytelniających"
+      },
+      "keypad_transport": {
+        "name": "Transport wideo",
+        "state": {
+          "idle": "Bezczynny",
+          "lan": "Sieć lokalna",
+          "p2p": "Połączenie bezpośrednie",
+          "cloud_relay": "Przekaźnik w chmurze"
+        }
+      },
+      "keypad_snapshot_time": {
+        "name": "Czas wykonania migawki"
       },
       "keypad_recording_status": {
         "name": "Stan nagrywania"
@@ -135,27 +200,79 @@
       }
     },
     "button": {
+      "keypad_refresh_power": {
+        "name": "Odśwież stan baterii i zasilania"
+      },
       "keypad_record": {
         "name": "Nagraj klip"
       },
       "keypad_cancel_recording": {
         "name": "Anuluj nagrywanie"
       }
+    },
+    "switch": {
+      "lockmode": {
+        "name": "Blokada pilotów"
+      },
+      "worklight_settings": {
+        "name": "Oświetlenie włączane ruchem"
+      }
+    },
+    "number": {
+      "timetoclose": {
+        "name": "Czas do automatycznego zamknięcia"
+      },
+      "lighttimer": {
+        "name": "Czas świecenia"
+      }
     }
   },
   "exceptions": {
+    "work_light_unsupported": {
+      "message": "Kamera nie zgłasza obsługi sterowania oświetleniem roboczym."
+    },
     "command_failed": {
       "message": "Polecenie MyQ dla bramy garażowej nie powiodło się."
     },
     "camera_image_failed": {
       "message": "Nie udało się pobrać zdjęcia z kamery MyQ."
+    },
+    "invalid_auth": {
+      "message": "MyQ odrzucił zapisane dane logowania. Uwierzytelnij konto ponownie."
+    },
+    "cannot_connect": {
+      "message": "Nie można połączyć się z MyQ."
+    },
+    "api_error": {
+      "message": "Nieoczekiwany błąd MyQ. Szczegóły znajdziesz w logach."
+    },
+    "update_failed": {
+      "message": "Nie udało się zaktualizować danych urządzeń MyQ."
+    },
+    "keypad_power_refresh_failed": {
+      "message": "Nie udało się odświeżyć stanu baterii i zasilania klawiatury."
+    },
+    "keypad_recording_not_keypad": {
+      "message": "Wybierz kamerę Video Keypad."
+    },
+    "keypad_recording_active": {
+      "message": "Nagrywanie z klawiatury już trwa."
+    },
+    "keypad_recording_duration_invalid": {
+      "message": "Czas nagrania musi wynosić od 5 do 300 sekund."
+    },
+    "keypad_recording_cooldown": {
+      "message": "Przerwa między nagraniami z klawiatury jeszcze nie minęła."
+    },
+    "keypad_camera_unavailable": {
+      "message": "Kamera klawiatury jest niedostępna."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "MyQ",
-        "description": "Wymaga, aby obraz na żywo pochodził z prywatnego adresu IP kamery w sieci lokalnej. Autoryzacja i nawiązanie połączenia nadal wymagają dostępu do chmury. Jeśli kamera jest niedostępna w sieci lokalnej, odtwarzanie kończy się niepowodzeniem bez użycia publicznego adresu. Zmiana tej opcji zamyka aktywne sesje kamery. Zdjęcia nadal są pobierane z chmury.\n\nWybierz domyślne ustawienia nagrań z klawiatury z kamerą. Okres przechowywania dotyczy nowych klipów. Ustaw 0, aby zachować je bezterminowo. Dłuższe lub częstsze nagrywanie zwiększa zużycie baterii.",
+        "title": "Transmisja obrazu z kamery",
+        "description": "Wymaga, aby obraz na żywo pochodził z prywatnego adresu IP kamery w sieci lokalnej. Autoryzacja i nawiązanie połączenia nadal wymagają dostępu do chmury. Jeśli kamera jest niedostępna w sieci lokalnej, odtwarzanie kończy się niepowodzeniem bez użycia publicznego adresu. Zmiana tej opcji zamyka aktywne sesje kamery. Zdjęcia nadal są pobierane z chmury.",
         "data": {
           "camera_lan_only": "Odbieraj obraz na żywo tylko przez sieć lokalną",
           "recording_duration": "Domyślny czas nagrywania (sekundy)",

@@ -76,7 +76,7 @@
     "abort": {
       "already_configured": "该 MyQ 账户已配置，无需重复设置。",
       "cannot_connect": "身份验证成功，但无法访问 MyQ 设备发现服务。",
-      "no_devices": "此 MyQ 账户中未找到车库门或摄像头。",
+      "no_devices": "此 MyQ 账户中未找到车库门、摄像头或灯光控制设备。",
       "reauth_successful": "MyQ 已成功重新连接。",
       "unknown": "MyQ 返回了意外的响应。"
     }
@@ -102,6 +102,17 @@
       },
       "active_fault": {
         "name": "当前故障"
+      },
+      "keypad_streaming": {
+        "name": "视频传输中"
+      },
+      "keypad_session_problem": {
+        "name": "会话异常"
+      }
+    },
+    "light": {
+      "work_light": {
+        "name": "照明灯"
       }
     },
     "cover": {
@@ -111,16 +122,70 @@
     },
     "sensor": {
       "battery_backup_state": {
-        "name": "备用电池状态"
+        "name": "备用电池状态",
+        "state": {
+          "charged": "已充满"
+        }
       },
       "absolute_cycle_count": {
-        "name": "总运行次数"
+        "name": "总运行次数",
+        "unit_of_measurement": "次"
       },
       "service_cycle_count": {
-        "name": "保养后运行次数"
+        "name": "保养后运行次数",
+        "unit_of_measurement": "次"
       },
       "last_activation_source": {
-        "name": "上次触发来源"
+        "name": "上次触发来源",
+        "state": {
+          "myq_app": "MyQ 应用"
+        }
+      },
+      "keypad_battery": {
+        "name": "电池"
+      },
+      "keypad_power_state": {
+        "name": "设备报告的电源状态",
+        "state": {
+          "fp": "全功率",
+          "lpds": "深度睡眠"
+        }
+      },
+      "keypad_power_sample_time": {
+        "name": "电池采样时间"
+      },
+      "keypad_session_state": {
+        "name": "会话状态",
+        "state": {
+          "idle": "空闲",
+          "connecting": "正在连接",
+          "streaming": "正在传输视频",
+          "error": "错误"
+        }
+      },
+      "keypad_session_errors": {
+        "name": "会话错误次数"
+      },
+      "keypad_startup_time": {
+        "name": "上次启动耗时"
+      },
+      "keypad_active_consumers": {
+        "name": "活动视频接收端数"
+      },
+      "keypad_credential_renewals": {
+        "name": "凭据续期次数"
+      },
+      "keypad_transport": {
+        "name": "视频传输方式",
+        "state": {
+          "idle": "空闲",
+          "lan": "局域网",
+          "p2p": "点对点",
+          "cloud_relay": "云中继"
+        }
+      },
+      "keypad_snapshot_time": {
+        "name": "快照时间"
       },
       "keypad_recording_status": {
         "name": "录制状态"
@@ -135,27 +200,79 @@
       }
     },
     "button": {
+      "keypad_refresh_power": {
+        "name": "刷新电池和电源状态"
+      },
       "keypad_record": {
         "name": "录制片段"
       },
       "keypad_cancel_recording": {
         "name": "取消录制"
       }
+    },
+    "switch": {
+      "lockmode": {
+        "name": "遥控器锁定"
+      },
+      "worklight_settings": {
+        "name": "移动感应照明"
+      }
+    },
+    "number": {
+      "timetoclose": {
+        "name": "自动关闭计时器"
+      },
+      "lighttimer": {
+        "name": "照明时长"
+      }
     }
   },
   "exceptions": {
+    "work_light_unsupported": {
+      "message": "摄像头未报告支持控制工作灯。"
+    },
     "command_failed": {
       "message": "MyQ 车库门命令执行失败。"
     },
     "camera_image_failed": {
       "message": "无法获取 MyQ 摄像头的快照。"
+    },
+    "invalid_auth": {
+      "message": "MyQ 拒绝了已保存的登录信息。请重新验证该账户。"
+    },
+    "cannot_connect": {
+      "message": "无法连接到 MyQ。"
+    },
+    "api_error": {
+      "message": "MyQ 发生意外错误。请查看日志了解详情。"
+    },
+    "update_failed": {
+      "message": "无法更新 MyQ 设备数据。"
+    },
+    "keypad_power_refresh_failed": {
+      "message": "无法刷新键盘的电池和电源状态。"
+    },
+    "keypad_recording_not_keypad": {
+      "message": "请选择 Video Keypad 摄像头。"
+    },
+    "keypad_recording_active": {
+      "message": "键盘录制已在进行中。"
+    },
+    "keypad_recording_duration_invalid": {
+      "message": "录制时长必须为 5 到 300 秒。"
+    },
+    "keypad_recording_cooldown": {
+      "message": "键盘录制冷却时间尚未结束。"
+    },
+    "keypad_camera_unavailable": {
+      "message": "键盘摄像头不可用。"
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "MyQ",
-        "description": "要求实时视频来自摄像头在局域网内的私有 IP 地址。授权和建立连接仍需访问云端。如果无法通过局域网连接摄像头，播放将失败，不会改用公网地址。更改此设置会关闭当前的摄像头会话。快照仍从云端获取。\n\n设置可视键盘录像的默认选项。保留期限适用于新录制的片段。设为 0 可永久保留。录像时间越长或频率越高，耗电量就越大。",
+        "title": "摄像头视频传输",
+        "description": "要求实时视频来自摄像头在局域网内的私有 IP 地址。授权和建立连接仍需访问云端。如果无法通过局域网连接摄像头，播放将失败，不会改用公网地址。更改此设置会关闭当前的摄像头会话。快照仍从云端获取。",
         "data": {
           "camera_lan_only": "仅允许通过局域网传输实时视频",
           "recording_duration": "默认录像时长（秒）",

@@ -1,4 +1,5 @@
 import json
+import logging
 from typing import cast
 from unittest.mock import AsyncMock, MagicMock
 
@@ -31,32 +32,31 @@ def test_camera_serial_prefix_never_exposes_full_serial(
     assert MyQCamera(serial_number).serial_prefix == prefix
 
 
-async def test_client_discovers_garage_doors() -> None:
+async def test_client_discovers_garage_doors(caplog: pytest.LogCaptureFixture) -> None:
+    body = (
+        '{"items":['
+        '{"device_family":"garagedoor","serial_number":"door-1",'
+        '"name":"Main garage","device_model":"Wi-Fi GDO",'
+        '"state":{"door_state":"closed","online":true,'
+        '"battery_backup_state":"charged","in_vacation_mode":false,'
+        '"attached_worklight_on":true,"active_fault_codes":["1-2",3],'
+        '"absolute_cycle_count":123,"service_cycle_count":45,'
+        '"last_device_activation_source":"myq_app"}},'
+        '{"device_family":"gateway","serial_number":"hub-1"}'
+        "]}"
+    )
     session = FakeSession(
         request_responses=[
             FakeResponse("", body='{"accounts":[{"id":"account-1","name":"Home"}]}'),
-            FakeResponse(
-                "",
-                body=(
-                    '{"items":['
-                    '{"device_family":"garagedoor","serial_number":"door-1",'
-                    '"name":"Main garage","device_model":"Wi-Fi GDO",'
-                    '"state":{"door_state":"closed","online":true,'
-                    '"battery_backup_state":"charged","in_vacation_mode":false,'
-                    '"attached_worklight_on":true,"active_fault_codes":["1-2",3],'
-                    '"absolute_cycle_count":123,"service_cycle_count":45,'
-                    '"last_device_activation_source":"myq_app"}},'
-                    '{"device_family":"gateway","serial_number":"hub-1"}'
-                    "]}"
-                ),
-            ),
+            FakeResponse("", body=body),
         ]
     )
     auth = MagicMock(spec=MyQAuth)
     auth.async_access_token = AsyncMock(return_value="access")
     client = MyQClient(cast(ClientSession, session), auth)
 
-    doors = (await client.async_get_devices()).doors
+    with caplog.at_level(logging.DEBUG, logger="custom_components.myq.client"):
+        doors = (await client.async_get_devices()).doors
 
     assert doors == (
         GarageDoor(
@@ -75,6 +75,8 @@ async def test_client_discovers_garage_doors() -> None:
             last_device_activation_source="myq_app",
         ),
     )
+    assert f"myQ devices response: {json.loads(body)!r}" in caplog.messages
+    assert len(session.calls) == 2
     assert session.calls[1].kwargs["headers"]["Authorization"] == "Bearer access"
 
 

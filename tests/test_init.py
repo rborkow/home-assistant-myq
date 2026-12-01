@@ -5,17 +5,20 @@ from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from aiohttp import ClientConnectionError
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.myq.const import (
     COMMAND_UPDATE_INITIAL_INTERVAL,
     COMMAND_UPDATE_INTERVAL,
+    CONF_CAMERA_LAN_ONLY,
     CONF_EMAIL,
     CONF_MFA_METHOD,
     CONF_TOKENS,
@@ -23,6 +26,7 @@ from custom_components.myq.const import (
     DOMAIN,
     MFA_METHOD_EMAIL,
 )
+from custom_components.myq.exceptions import MyQAuthenticationError
 from custom_components.myq.models import GarageDoor, MyQDevices, OAuthTokens
 from custom_components.myq.runtime import MyQRuntimeData
 
@@ -49,6 +53,7 @@ async def test_setup_creates_cover_and_persists_refreshed_tokens(
     entry = _entry()
     entry.add_to_hass(hass)
     client = MagicMock()
+    client.async_read_opener_setting = AsyncMock(return_value=None)
     client.async_get_devices = AsyncMock(return_value=MyQDevices((DOOR,)))
     token_listener: Callable[[OAuthTokens], None] | None = None
 
@@ -127,12 +132,79 @@ async def test_setup_creates_cover_and_persists_refreshed_tokens(
     assert _entry_state(entry) is ConfigEntryState.NOT_LOADED
 
 
+@pytest.mark.parametrize(
+    ("error", "expected_state", "reason"),
+    [
+        (
+            MyQAuthenticationError,
+            ConfigEntryState.SETUP_ERROR,
+            "MyQ rejected the saved sign-in. Reauthenticate the account",
+        ),
+        (
+            ClientConnectionError,
+            ConfigEntryState.SETUP_RETRY,
+            "Unable to update MyQ devices",
+        ),
+    ],
+)
+async def test_setup_errors_report_translated_reasons(
+    hass: HomeAssistant,
+    error: type[MyQAuthenticationError] | type[ClientConnectionError],
+    expected_state: ConfigEntryState,
+    reason: str,
+) -> None:
+    entry = _entry()
+    entry.add_to_hass(hass)
+    client = MagicMock()
+    client.async_read_opener_setting = AsyncMock(return_value=None)
+    client.async_get_devices = AsyncMock(side_effect=error)
+    with patch("custom_components.myq.MyQClient", return_value=client):
+        assert not await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert _entry_state(entry) is expected_state
+    assert entry.reason == reason
+
+
+async def test_sensor_translations_preserve_machine_values(hass: HomeAssistant) -> None:
+    entry = _entry()
+    entry.add_to_hass(hass)
+    client = MagicMock()
+    client.async_read_opener_setting = AsyncMock(return_value=None)
+    door = replace(DOOR, battery_backup_state="charged")
+    client.async_get_devices = AsyncMock(return_value=MyQDevices((door,)))
+    with patch("custom_components.myq.MyQClient", return_value=client):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    for key, value in (("battery_backup_state", "charged"), ("last_activation_source", "myq_app")):
+        entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"door-1_{key}")
+        assert entity_id is not None
+        state = hass.states.get(entity_id)
+        assert state is not None
+        assert state.state == value
+    for key in ("absolute_cycle_count", "service_cycle_count"):
+        entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"door-1_{key}")
+        assert entity_id is not None
+        state = hass.states.get(entity_id)
+        assert state is not None
+        assert state.attributes["unit_of_measurement"] == "cycles"
+
+    russian = await async_get_translations(hass, "ru", "entity", {DOMAIN})
+    prefix = "component.myq.entity.sensor"
+    assert russian[f"{prefix}.battery_backup_state.state.charged"] == "Заряжена"
+    assert russian[f"{prefix}.last_activation_source.state.myq_app"] == "Приложение MyQ"
+    assert russian[f"{prefix}.absolute_cycle_count.unit_of_measurement"] == "циклов"
+
+
 async def test_door_open_sensor_tracks_cover_without_additional_polling(
     hass: HomeAssistant,
 ) -> None:
     entry = _entry()
     entry.add_to_hass(hass)
     client = MagicMock()
+    client.async_read_opener_setting = AsyncMock(return_value=None)
     client.async_get_devices = AsyncMock(return_value=MyQDevices((DOOR,)))
 
     with patch("custom_components.myq.MyQClient", return_value=client):
@@ -205,6 +277,7 @@ async def test_command_polls_motion_and_final_state_then_stops_on_unload(
     entry = _entry()
     entry.add_to_hass(hass)
     client = MagicMock()
+    client.async_read_opener_setting = AsyncMock(return_value=None)
     client.async_get_devices = AsyncMock(
         return_value=MyQDevices((replace(DOOR, door_state=initial),))
     )
@@ -286,6 +359,7 @@ async def test_commands_with_polling_disabled_keep_confirmed_state(
     entry = _entry(disable_polling=True)
     entry.add_to_hass(hass)
     client = MagicMock()
+    client.async_read_opener_setting = AsyncMock(return_value=None)
     client.async_get_devices = AsyncMock(
         return_value=MyQDevices((replace(DOOR, door_state=initial),))
     )
@@ -330,6 +404,7 @@ async def test_missing_door_recovers_all_entities_without_losing_customization(
     door = replace(DOOR, battery_backup_state="charged")
     other_door = replace(door, serial_number="door-2", name="Side garage")
     client = MagicMock()
+    client.async_read_opener_setting = AsyncMock(return_value=None)
     client.async_get_devices = AsyncMock(return_value=MyQDevices((door, other_door)))
 
     with patch("custom_components.myq.MyQClient", return_value=client):
@@ -422,29 +497,46 @@ def _entry_state(entry: MockConfigEntry) -> ConfigEntryState:
     return cast(ConfigEntryState, entry.state)
 
 
-async def test_camera_policy_reload_ignores_token_and_unrelated_option_updates(
+async def test_camera_policy_reload_ignores_token_and_unchanged_option_updates(
     hass: HomeAssistant,
 ) -> None:
     entry = _entry()
     entry.add_to_hass(hass)
     client = MagicMock()
+    client.async_read_opener_setting = AsyncMock(return_value=None)
     client.async_get_devices = AsyncMock(return_value=MyQDevices((DOOR,)))
     with patch("custom_components.myq.MyQClient", return_value=client):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
-    with patch.object(hass.config_entries, "async_reload", new_callable=AsyncMock) as reload:
+    # Reauthentication reloads through the config flow, which rejects update listeners.
+    assert not entry.update_listeners
+
+    async def submit_policy(lan_only: bool) -> None:
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_CAMERA_LAN_ONLY: lan_only}
+        )
+
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        # Data-only updates (including OAuth refresh) must not interrupt live video.
         hass.config_entries.async_update_entry(
             entry, data={**entry.data, CONF_TOKENS: {"access_token": "rotated"}}
         )
-        hass.config_entries.async_update_entry(entry, options={"unrelated": True})
+        await submit_policy(False)
         await hass.async_block_till_done()
-        reload.assert_not_awaited()
-        hass.config_entries.async_update_entry(entry, options={"camera_lan_only": True})
-        # A token rotation can queue a second callback before the policy reload runs.
+        assert CONF_CAMERA_LAN_ONLY not in entry.options
+        reload.assert_not_called()
+        await submit_policy(True)
         hass.config_entries.async_update_entry(
             entry, data={**entry.data, CONF_TOKENS: {"access_token": "rotated-again"}}
         )
+        await submit_policy(True)
         await hass.async_block_till_done()
-        reload.assert_awaited_once_with(entry.entry_id)
+        reload.assert_called_once_with(entry.entry_id)
+        reload.reset_mock()
+        await submit_policy(False)
+        await hass.async_block_till_done()
+        assert entry.options[CONF_CAMERA_LAN_ONLY] is False
+        reload.assert_called_once_with(entry.entry_id)
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()

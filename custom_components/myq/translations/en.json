@@ -76,7 +76,7 @@
     "abort": {
       "already_configured": "This MyQ account is already configured. No additional setup is needed.",
       "cannot_connect": "Authentication succeeded, but MyQ device discovery could not be reached.",
-      "no_devices": "No garage doors or cameras were found on this MyQ account.",
+      "no_devices": "No garage doors, cameras or light controls were found on this MyQ account.",
       "reauth_successful": "MyQ was reconnected successfully.",
       "unknown": "MyQ returned an unexpected response."
     }
@@ -102,6 +102,17 @@
       },
       "active_fault": {
         "name": "Active fault"
+      },
+      "keypad_streaming": {
+        "name": "Streaming"
+      },
+      "keypad_session_problem": {
+        "name": "Session problem"
+      }
+    },
+    "light": {
+      "work_light": {
+        "name": "Work light"
       }
     },
     "cover": {
@@ -111,16 +122,70 @@
     },
     "sensor": {
       "battery_backup_state": {
-        "name": "Battery backup state"
+        "name": "Battery backup state",
+        "state": {
+          "charged": "Charged"
+        }
       },
       "absolute_cycle_count": {
-        "name": "Absolute cycle count"
+        "name": "Absolute cycle count",
+        "unit_of_measurement": "cycles"
       },
       "service_cycle_count": {
-        "name": "Service cycle count"
+        "name": "Service cycle count",
+        "unit_of_measurement": "cycles"
       },
       "last_activation_source": {
-        "name": "Last activation source"
+        "name": "Last activation source",
+        "state": {
+          "myq_app": "MyQ app"
+        }
+      },
+      "keypad_battery": {
+        "name": "Battery"
+      },
+      "keypad_power_state": {
+        "name": "Reported power state",
+        "state": {
+          "fp": "Full power",
+          "lpds": "Deep sleep"
+        }
+      },
+      "keypad_power_sample_time": {
+        "name": "Battery sample time"
+      },
+      "keypad_session_state": {
+        "name": "Session state",
+        "state": {
+          "idle": "Idle",
+          "connecting": "Connecting",
+          "streaming": "Streaming",
+          "error": "Error"
+        }
+      },
+      "keypad_session_errors": {
+        "name": "Session errors"
+      },
+      "keypad_startup_time": {
+        "name": "Last startup time"
+      },
+      "keypad_active_consumers": {
+        "name": "Active consumers"
+      },
+      "keypad_credential_renewals": {
+        "name": "Credential renewals"
+      },
+      "keypad_transport": {
+        "name": "Video transport",
+        "state": {
+          "idle": "Idle",
+          "lan": "Local network",
+          "p2p": "Peer-to-peer",
+          "cloud_relay": "Cloud relay"
+        }
+      },
+      "keypad_snapshot_time": {
+        "name": "Snapshot time"
       },
       "keypad_recording_status": {
         "name": "Recording status"
@@ -135,27 +200,79 @@
       }
     },
     "button": {
+      "keypad_refresh_power": {
+        "name": "Refresh battery and power"
+      },
       "keypad_record": {
         "name": "Record clip"
       },
       "keypad_cancel_recording": {
         "name": "Cancel recording"
       }
+    },
+    "switch": {
+      "lockmode": {
+        "name": "Remote control lockout"
+      },
+      "worklight_settings": {
+        "name": "Motion-activated work light"
+      }
+    },
+    "number": {
+      "timetoclose": {
+        "name": "Auto-close timer"
+      },
+      "lighttimer": {
+        "name": "Work light duration"
+      }
     }
   },
   "exceptions": {
+    "work_light_unsupported": {
+      "message": "The camera does not report support for controlling the work light."
+    },
     "command_failed": {
       "message": "The MyQ garage-door command failed."
     },
     "camera_image_failed": {
       "message": "The MyQ camera snapshot could not be retrieved."
+    },
+    "invalid_auth": {
+      "message": "MyQ rejected the saved sign-in. Reauthenticate the account."
+    },
+    "cannot_connect": {
+      "message": "Unable to connect to MyQ."
+    },
+    "api_error": {
+      "message": "Unexpected MyQ error. Check the logs for details."
+    },
+    "update_failed": {
+      "message": "Unable to update MyQ devices."
+    },
+    "keypad_power_refresh_failed": {
+      "message": "Could not refresh keypad battery and power."
+    },
+    "keypad_recording_not_keypad": {
+      "message": "Select a Video Keypad camera."
+    },
+    "keypad_recording_active": {
+      "message": "A keypad recording is already active."
+    },
+    "keypad_recording_duration_invalid": {
+      "message": "Recording duration must be 5 to 300 seconds."
+    },
+    "keypad_recording_cooldown": {
+      "message": "Keypad recording cooldown is active."
+    },
+    "keypad_camera_unavailable": {
+      "message": "The keypad camera is unavailable."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "MyQ",
-        "description": "Require video to come from the camera’s private LAN address. Cloud authorization and connection setup are still required. If the LAN path is unavailable, playback fails instead of using a public candidate. Changing this option closes active camera sessions. This setting applies to live video only; snapshots still use the cloud.\n\nChoose the defaults for Video Keypad recordings. Retention applies to newly recorded clips. Set retention to 0 to keep them indefinitely. Longer or more frequent recordings use more battery.",
+        "title": "Camera video transport",
+        "description": "Require video to come from the camera’s private LAN address. Cloud authorization and connection setup are still required. If the LAN path is unavailable, playback fails instead of using a public candidate. Changing this option closes active camera sessions. This setting applies to live video only; snapshots still use the cloud.",
         "data": {
           "camera_lan_only": "Require LAN-only camera video",
           "recording_duration": "Default recording duration (seconds)",

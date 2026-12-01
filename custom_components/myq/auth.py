@@ -13,7 +13,7 @@ from .auth_pages import (
     consent_form,
     login_form,
     otp_form,
-    raise_for_challenge,
+    raise_for_auth_block,
     validation_error,
 )
 from .browser_auth import _BrowserAuthorization
@@ -35,6 +35,8 @@ from .oauth import async_exchange_code, create_authorization_url
 
 
 class MyQLoginSession:
+    """Carry the cookies and verification context of one sign-in attempt."""
+
     def __init__(self, session: ClientSession) -> None:
         self._session = session
         self._verifier: str | None = None
@@ -47,6 +49,7 @@ class MyQLoginSession:
         password: str,
         mfa_method: str,
     ) -> OAuthTokens | None:
+        """Submit credentials and return tokens when no verification step is needed."""
         authorization_url, verifier = create_authorization_url()
         self._verifier = verifier
         page = await self._request_page(
@@ -57,7 +60,7 @@ class MyQLoginSession:
         authorization_code, page = await self._follow_redirects(page)
         if authorization_code is not None:
             return await self._async_exchange_code(authorization_code)
-        raise_for_challenge(page)
+        raise_for_auth_block(page)
 
         form = login_form(page)
         fields = dict(form.fields)
@@ -72,7 +75,7 @@ class MyQLoginSession:
         authorization_code, result = await self._follow_redirects(submitted)
         if authorization_code is not None:
             return await self._async_exchange_code(authorization_code)
-        raise_for_challenge(result)
+        raise_for_auth_block(result)
 
         message = validation_error(result.body)
         if message is not None:
@@ -80,11 +83,12 @@ class MyQLoginSession:
         authorization_code, result = await self._select_mfa_method(result, mfa_method)
         if authorization_code is not None:
             return await self._async_exchange_code(authorization_code)
-        raise_for_challenge(result)
+        raise_for_auth_block(result)
         self._set_mfa_form(result)
         return None
 
     async def async_submit_mfa(self, code: str) -> OAuthTokens:
+        """Exchange a verification code using the current sign-in cookies."""
         if self._mfa_form is None:
             raise MyQApiError("No active MyQ MFA challenge")
         fields = dict(self._mfa_form.fields)
@@ -99,13 +103,13 @@ class MyQLoginSession:
             ),
         )
         authorization_code, result = await self._follow_redirects(submitted)
-        raise_for_challenge(result)
+        raise_for_auth_block(result)
         authorization_code, result = await self._follow_consent(
             authorization_code,
             result,
         )
         if authorization_code is None:
-            raise_for_challenge(result)
+            raise_for_auth_block(result)
             message = validation_error(result.body)
             if message is None:
                 self._set_mfa_form(result)
@@ -116,6 +120,7 @@ class MyQLoginSession:
         return await self._async_exchange_code(authorization_code)
 
     def start_browser(self) -> str:
+        """Create a bounded browser authorization tied to this sign-in attempt."""
         authorization_url, verifier = create_authorization_url()
         self._verifier = verifier
         self._mfa_form = None
@@ -123,6 +128,7 @@ class MyQLoginSession:
         return self._browser_authorization.url
 
     async def async_complete_browser(self, callback_url: str) -> OAuthTokens:
+        """Consume the matching browser callback and exchange its authorization code."""
         if self._browser_authorization is None:
             raise MyQBrowserSessionExpiredError
         authorization_code = self._browser_authorization.consume(callback_url)

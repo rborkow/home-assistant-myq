@@ -76,7 +76,7 @@
     "abort": {
       "already_configured": "Denne MyQ-konto er allerede konfigureret. Yderligere opsætning er ikke nødvendig.",
       "cannot_connect": "Godkendelsen lykkedes, men MyQ's enhedsregistrering kunne ikke nås.",
-      "no_devices": "Der blev ikke fundet nogen garageporte eller kameraer på denne MyQ-konto.",
+      "no_devices": "Der blev ikke fundet nogen garageporte, kameraer eller lysstyringsenheder på denne MyQ-konto.",
       "reauth_successful": "MyQ blev genforbundet.",
       "unknown": "MyQ returnerede et uventet svar."
     }
@@ -102,6 +102,17 @@
       },
       "active_fault": {
         "name": "Aktiv fejl"
+      },
+      "keypad_streaming": {
+        "name": "Streaming"
+      },
+      "keypad_session_problem": {
+        "name": "Sessionsproblem"
+      }
+    },
+    "light": {
+      "work_light": {
+        "name": "Belysning"
       }
     },
     "cover": {
@@ -111,16 +122,70 @@
     },
     "sensor": {
       "battery_backup_state": {
-        "name": "Status for backupbatteri"
+        "name": "Status for backupbatteri",
+        "state": {
+          "charged": "Opladet"
+        }
       },
       "absolute_cycle_count": {
-        "name": "Samlet antal cyklusser"
+        "name": "Samlet antal cyklusser",
+        "unit_of_measurement": "cyklusser"
       },
       "service_cycle_count": {
-        "name": "Cyklusser siden service"
+        "name": "Cyklusser siden service",
+        "unit_of_measurement": "cyklusser"
       },
       "last_activation_source": {
-        "name": "Seneste aktiveringskilde"
+        "name": "Seneste aktiveringskilde",
+        "state": {
+          "myq_app": "MyQ-app"
+        }
+      },
+      "keypad_battery": {
+        "name": "Batteri"
+      },
+      "keypad_power_state": {
+        "name": "Rapporteret strømtilstand",
+        "state": {
+          "fp": "Fuld effekt",
+          "lpds": "Dyb dvale"
+        }
+      },
+      "keypad_power_sample_time": {
+        "name": "Tidspunkt for batterimåling"
+      },
+      "keypad_session_state": {
+        "name": "Sessionsstatus",
+        "state": {
+          "idle": "Inaktiv",
+          "connecting": "Opretter forbindelse",
+          "streaming": "Streamer",
+          "error": "Fejl"
+        }
+      },
+      "keypad_session_errors": {
+        "name": "Sessionsfejl"
+      },
+      "keypad_startup_time": {
+        "name": "Seneste opstartstid"
+      },
+      "keypad_active_consumers": {
+        "name": "Aktive videomodtagere"
+      },
+      "keypad_credential_renewals": {
+        "name": "Fornyelser af loginoplysninger"
+      },
+      "keypad_transport": {
+        "name": "Videotransport",
+        "state": {
+          "idle": "Inaktiv",
+          "lan": "Lokalt netværk",
+          "p2p": "Direkte forbindelse",
+          "cloud_relay": "Via skyen"
+        }
+      },
+      "keypad_snapshot_time": {
+        "name": "Tidspunkt for øjebliksbillede"
       },
       "keypad_recording_status": {
         "name": "Optagelsesstatus"
@@ -135,27 +200,79 @@
       }
     },
     "button": {
+      "keypad_refresh_power": {
+        "name": "Opdater batteri- og strømstatus"
+      },
       "keypad_record": {
         "name": "Optag klip"
       },
       "keypad_cancel_recording": {
         "name": "Annuller optagelse"
       }
+    },
+    "switch": {
+      "lockmode": {
+        "name": "Lås fjernbetjeninger"
+      },
+      "worklight_settings": {
+        "name": "Bevægelsesaktiveret lys"
+      }
+    },
+    "number": {
+      "timetoclose": {
+        "name": "Timer for automatisk lukning"
+      },
+      "lighttimer": {
+        "name": "Lysets varighed"
+      }
     }
   },
   "exceptions": {
+    "work_light_unsupported": {
+      "message": "Kameraet rapporterer ikke understøttelse af styring af arbejdslyset."
+    },
     "command_failed": {
       "message": "MyQ-kommandoen til garageporten mislykkedes."
     },
     "camera_image_failed": {
       "message": "Billedet fra MyQ-kameraet kunne ikke hentes."
+    },
+    "invalid_auth": {
+      "message": "MyQ afviste det gemte login. Godkend kontoen igen."
+    },
+    "cannot_connect": {
+      "message": "Der kan ikke oprettes forbindelse til MyQ."
+    },
+    "api_error": {
+      "message": "Uventet MyQ-fejl. Se logfilerne for detaljer."
+    },
+    "update_failed": {
+      "message": "MyQ-enhederne kunne ikke opdateres."
+    },
+    "keypad_power_refresh_failed": {
+      "message": "Batteri- og strømstatus for tastaturet kunne ikke opdateres."
+    },
+    "keypad_recording_not_keypad": {
+      "message": "Vælg et Video Keypad-kamera."
+    },
+    "keypad_recording_active": {
+      "message": "En optagelse fra keypadet er allerede i gang."
+    },
+    "keypad_recording_duration_invalid": {
+      "message": "Optagelsens varighed skal være 5 til 300 sekunder."
+    },
+    "keypad_recording_cooldown": {
+      "message": "Pausen mellem optagelser fra keypadet er ikke udløbet."
+    },
+    "keypad_camera_unavailable": {
+      "message": "Keypadets kamera er ikke tilgængeligt."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "MyQ",
-        "description": "Kræv, at livevideo kommer fra kameraets private IP-adresse på lokalnetværket. Godkendelse og oprettelse af forbindelsen kræver stadig adgang til skyen. Hvis kameraet ikke kan nås på lokalnetværket, mislykkes afspilningen uden at bruge en offentlig adresse. Ændring af indstillingen lukker aktive kameraforbindelser. Stillbilleder hentes fortsat fra skyen.\n\nVælg standardindstillinger for optagelser fra videotastaturet. Opbevaringsperioden gælder for nye optagelser. Vælg 0 for at beholde dem på ubestemt tid. Længere eller hyppigere optagelser bruger mere batteri.",
+        "title": "Overførsel af kameravideo",
+        "description": "Kræv, at livevideo kommer fra kameraets private IP-adresse på lokalnetværket. Godkendelse og oprettelse af forbindelsen kræver stadig adgang til skyen. Hvis kameraet ikke kan nås på lokalnetværket, mislykkes afspilningen uden at bruge en offentlig adresse. Ændring af indstillingen lukker aktive kameraforbindelser. Stillbilleder hentes fortsat fra skyen.",
         "data": {
           "camera_lan_only": "Kræv livevideo via lokalnetværket",
           "recording_duration": "Standardlængde på optagelser (sekunder)",

@@ -76,7 +76,7 @@
     "abort": {
       "already_configured": "Esta cuenta de MyQ ya está configurada. No es necesario volver a configurarla.",
       "cannot_connect": "La autenticación se ha completado, pero no se ha podido acceder al servicio de detección de dispositivos de MyQ.",
-      "no_devices": "No se han encontrado puertas de garaje ni cámaras en esta cuenta de MyQ.",
+      "no_devices": "No se han encontrado puertas de garaje, cámaras ni controles de iluminación en esta cuenta de MyQ.",
       "reauth_successful": "MyQ se ha reconectado correctamente.",
       "unknown": "MyQ ha devuelto una respuesta inesperada."
     }
@@ -102,6 +102,17 @@
       },
       "active_fault": {
         "name": "Fallo activo"
+      },
+      "keypad_streaming": {
+        "name": "Transmisión de vídeo"
+      },
+      "keypad_session_problem": {
+        "name": "Problema de sesión"
+      }
+    },
+    "light": {
+      "work_light": {
+        "name": "Luz de cortesía"
       }
     },
     "cover": {
@@ -111,16 +122,70 @@
     },
     "sensor": {
       "battery_backup_state": {
-        "name": "Estado de la batería de respaldo"
+        "name": "Estado de la batería de respaldo",
+        "state": {
+          "charged": "Cargada"
+        }
       },
       "absolute_cycle_count": {
-        "name": "Número total de ciclos"
+        "name": "Número total de ciclos",
+        "unit_of_measurement": "ciclos"
       },
       "service_cycle_count": {
-        "name": "Ciclos desde el mantenimiento"
+        "name": "Ciclos desde el mantenimiento",
+        "unit_of_measurement": "ciclos"
       },
       "last_activation_source": {
-        "name": "Origen de la última activación"
+        "name": "Origen de la última activación",
+        "state": {
+          "myq_app": "Aplicación MyQ"
+        }
+      },
+      "keypad_battery": {
+        "name": "Batería"
+      },
+      "keypad_power_state": {
+        "name": "Estado de alimentación informado",
+        "state": {
+          "fp": "Potencia completa",
+          "lpds": "Suspensión profunda"
+        }
+      },
+      "keypad_power_sample_time": {
+        "name": "Hora de la medición de la batería"
+      },
+      "keypad_session_state": {
+        "name": "Estado de la sesión",
+        "state": {
+          "idle": "Inactivo",
+          "connecting": "Conectando",
+          "streaming": "Transmitiendo",
+          "error": "Error"
+        }
+      },
+      "keypad_session_errors": {
+        "name": "Errores de sesión"
+      },
+      "keypad_startup_time": {
+        "name": "Duración del último inicio"
+      },
+      "keypad_active_consumers": {
+        "name": "Receptores de vídeo activos"
+      },
+      "keypad_credential_renewals": {
+        "name": "Renovaciones de credenciales"
+      },
+      "keypad_transport": {
+        "name": "Transporte de vídeo",
+        "state": {
+          "idle": "Inactivo",
+          "lan": "Red local",
+          "p2p": "Conexión directa",
+          "cloud_relay": "Retransmisión en la nube"
+        }
+      },
+      "keypad_snapshot_time": {
+        "name": "Hora de la captura"
       },
       "keypad_recording_status": {
         "name": "Estado de la grabación"
@@ -135,27 +200,79 @@
       }
     },
     "button": {
+      "keypad_refresh_power": {
+        "name": "Actualizar batería y alimentación"
+      },
       "keypad_record": {
         "name": "Grabar un clip"
       },
       "keypad_cancel_recording": {
         "name": "Cancelar grabación"
       }
+    },
+    "switch": {
+      "lockmode": {
+        "name": "Bloqueo de mandos a distancia"
+      },
+      "worklight_settings": {
+        "name": "Luz activada por movimiento"
+      }
+    },
+    "number": {
+      "timetoclose": {
+        "name": "Temporizador de cierre automático"
+      },
+      "lighttimer": {
+        "name": "Duración de la luz"
+      }
     }
   },
   "exceptions": {
+    "work_light_unsupported": {
+      "message": "La cámara no indica que admita el control de la luz de trabajo."
+    },
     "command_failed": {
       "message": "El comando de MyQ para la puerta de garaje ha fallado."
     },
     "camera_image_failed": {
       "message": "No se pudo obtener la imagen de la cámara MyQ."
+    },
+    "invalid_auth": {
+      "message": "MyQ ha rechazado el inicio de sesión guardado. Vuelve a autenticar la cuenta."
+    },
+    "cannot_connect": {
+      "message": "No se puede conectar con MyQ."
+    },
+    "api_error": {
+      "message": "Error inesperado de MyQ. Consulta los registros para obtener más detalles."
+    },
+    "update_failed": {
+      "message": "No se pudieron actualizar los datos de los dispositivos MyQ."
+    },
+    "keypad_power_refresh_failed": {
+      "message": "No se pudo actualizar el estado de la batería y la alimentación del teclado."
+    },
+    "keypad_recording_not_keypad": {
+      "message": "Selecciona una cámara Video Keypad."
+    },
+    "keypad_recording_active": {
+      "message": "Ya hay una grabación del teclado en curso."
+    },
+    "keypad_recording_duration_invalid": {
+      "message": "La duración de la grabación debe ser de 5 a 300 segundos."
+    },
+    "keypad_recording_cooldown": {
+      "message": "El tiempo de espera entre grabaciones del teclado sigue activo."
+    },
+    "keypad_camera_unavailable": {
+      "message": "La cámara del teclado no está disponible."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "MyQ",
-        "description": "Exige que el vídeo en directo proceda de la dirección IP privada de la cámara en la red local. La autorización y el establecimiento de la conexión siguen requiriendo acceso a la nube. Si no se puede acceder a la cámara por la red local, la reproducción falla sin usar una dirección pública. Cambiar esta opción cierra las sesiones de cámara activas. Las imágenes fijas se siguen obteniendo de la nube.\n\nElige los valores predeterminados para las grabaciones del teclado con cámara. El plazo de conservación se aplica a los nuevos clips. Usa 0 para conservarlos indefinidamente. Las grabaciones más largas o frecuentes consumen más batería.",
+        "title": "Transmisión de vídeo de la cámara",
+        "description": "Exige que el vídeo en directo proceda de la dirección IP privada de la cámara en la red local. La autorización y el establecimiento de la conexión siguen requiriendo acceso a la nube. Si no se puede acceder a la cámara por la red local, la reproducción falla sin usar una dirección pública. Cambiar esta opción cierra las sesiones de cámara activas. Las imágenes fijas se siguen obteniendo de la nube.",
         "data": {
           "camera_lan_only": "Usar solo la red local para el vídeo en directo",
           "recording_duration": "Duración predeterminada de la grabación (segundos)",

@@ -76,7 +76,7 @@
     "abort": {
       "already_configured": "Dit MyQ-account is al ingesteld. Opnieuw instellen is niet nodig.",
       "cannot_connect": "De authenticatie is gelukt, maar de apparaatdetectie van MyQ was niet bereikbaar.",
-      "no_devices": "Er zijn geen garagedeuren of camera's gevonden in dit MyQ-account.",
+      "no_devices": "Er zijn geen garagedeuren, camera’s of lichtregelaars gevonden in dit MyQ-account.",
       "reauth_successful": "MyQ is opnieuw verbonden.",
       "unknown": "MyQ gaf een onverwacht antwoord."
     }
@@ -102,6 +102,17 @@
       },
       "active_fault": {
         "name": "Actieve storing"
+      },
+      "keypad_streaming": {
+        "name": "Videostreaming"
+      },
+      "keypad_session_problem": {
+        "name": "Sessieprobleem"
+      }
+    },
+    "light": {
+      "work_light": {
+        "name": "Verlichting"
       }
     },
     "cover": {
@@ -111,16 +122,70 @@
     },
     "sensor": {
       "battery_backup_state": {
-        "name": "Status noodstroomaccu"
+        "name": "Status noodstroomaccu",
+        "state": {
+          "charged": "Opgeladen"
+        }
       },
       "absolute_cycle_count": {
-        "name": "Totaal aantal cycli"
+        "name": "Totaal aantal cycli",
+        "unit_of_measurement": "cycli"
       },
       "service_cycle_count": {
-        "name": "Cycli sinds onderhoud"
+        "name": "Cycli sinds onderhoud",
+        "unit_of_measurement": "cycli"
       },
       "last_activation_source": {
-        "name": "Bron van laatste activering"
+        "name": "Bron van laatste activering",
+        "state": {
+          "myq_app": "MyQ-app"
+        }
+      },
+      "keypad_battery": {
+        "name": "Batterij"
+      },
+      "keypad_power_state": {
+        "name": "Gemelde energiestand",
+        "state": {
+          "fp": "Vol vermogen",
+          "lpds": "Diepe slaap"
+        }
+      },
+      "keypad_power_sample_time": {
+        "name": "Tijdstip van batterijmeting"
+      },
+      "keypad_session_state": {
+        "name": "Sessiestatus",
+        "state": {
+          "idle": "Inactief",
+          "connecting": "Verbinden",
+          "streaming": "Streamen",
+          "error": "Fout"
+        }
+      },
+      "keypad_session_errors": {
+        "name": "Sessiefouten"
+      },
+      "keypad_startup_time": {
+        "name": "Duur van laatste opstart"
+      },
+      "keypad_active_consumers": {
+        "name": "Actieve video-ontvangers"
+      },
+      "keypad_credential_renewals": {
+        "name": "Vernieuwingen van inloggegevens"
+      },
+      "keypad_transport": {
+        "name": "Videotransport",
+        "state": {
+          "idle": "Inactief",
+          "lan": "Lokaal netwerk",
+          "p2p": "Directe verbinding",
+          "cloud_relay": "Cloudrelay"
+        }
+      },
+      "keypad_snapshot_time": {
+        "name": "Tijdstip van momentopname"
       },
       "keypad_recording_status": {
         "name": "Opnamestatus"
@@ -135,27 +200,79 @@
       }
     },
     "button": {
+      "keypad_refresh_power": {
+        "name": "Batterij- en voedingsstatus vernieuwen"
+      },
       "keypad_record": {
         "name": "Clip opnemen"
       },
       "keypad_cancel_recording": {
         "name": "Opname annuleren"
       }
+    },
+    "switch": {
+      "lockmode": {
+        "name": "Afstandsbedieningen blokkeren"
+      },
+      "worklight_settings": {
+        "name": "Verlichting bij beweging"
+      }
+    },
+    "number": {
+      "timetoclose": {
+        "name": "Timer voor automatisch sluiten"
+      },
+      "lighttimer": {
+        "name": "Verlichtingsduur"
+      }
     }
   },
   "exceptions": {
+    "work_light_unsupported": {
+      "message": "De camera meldt geen ondersteuning voor het bedienen van de werklamp."
+    },
     "command_failed": {
       "message": "De MyQ-opdracht voor de garagedeur is mislukt."
     },
     "camera_image_failed": {
       "message": "De momentopname van de MyQ-camera kon niet worden opgehaald."
+    },
+    "invalid_auth": {
+      "message": "MyQ heeft de opgeslagen aanmelding geweigerd. Authenticeer het account opnieuw."
+    },
+    "cannot_connect": {
+      "message": "Kan geen verbinding maken met MyQ."
+    },
+    "api_error": {
+      "message": "Onverwachte MyQ-fout. Bekijk de logboeken voor details."
+    },
+    "update_failed": {
+      "message": "De MyQ-apparaatgegevens konden niet worden bijgewerkt."
+    },
+    "keypad_power_refresh_failed": {
+      "message": "De batterij- en voedingsstatus van het toetsenpaneel kon niet worden vernieuwd."
+    },
+    "keypad_recording_not_keypad": {
+      "message": "Selecteer een Video Keypad-camera."
+    },
+    "keypad_recording_active": {
+      "message": "Er loopt al een opname van het toetsenbord."
+    },
+    "keypad_recording_duration_invalid": {
+      "message": "De opnameduur moet 5 tot 300 seconden zijn."
+    },
+    "keypad_recording_cooldown": {
+      "message": "De wachttijd tussen toetsenbordopnames is nog actief."
+    },
+    "keypad_camera_unavailable": {
+      "message": "De toetsenbordcamera is niet beschikbaar."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "MyQ",
-        "description": "Vereis dat livevideo afkomstig is van het privé-IP-adres van de camera op het lokale netwerk. Voor autorisatie en het opzetten van de verbinding blijft toegang tot de cloud nodig. Als de camera niet bereikbaar is op het lokale netwerk, mislukt het afspelen zonder een openbaar adres te gebruiken. Als je deze instelling wijzigt, worden actieve camerasessies gesloten. Momentopnamen komen nog steeds uit de cloud.\n\nKies de standaardinstellingen voor opnamen van het videotoetsenpaneel. De bewaartermijn geldt voor nieuwe clips. Kies 0 om ze onbeperkt te bewaren. Langere of frequentere opnamen verbruiken meer batterij.",
+        "title": "Videoverbinding van de camera",
+        "description": "Vereis dat livevideo afkomstig is van het privé-IP-adres van de camera op het lokale netwerk. Voor autorisatie en het opzetten van de verbinding blijft toegang tot de cloud nodig. Als de camera niet bereikbaar is op het lokale netwerk, mislukt het afspelen zonder een openbaar adres te gebruiken. Als je deze instelling wijzigt, worden actieve camerasessies gesloten. Momentopnamen komen nog steeds uit de cloud.",
         "data": {
           "camera_lan_only": "Livevideo alleen via het lokale netwerk toestaan",
           "recording_duration": "Standaard opnameduur (seconden)",

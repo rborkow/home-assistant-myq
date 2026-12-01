@@ -76,7 +76,7 @@
     "abort": {
       "already_configured": "Dieses MyQ-Konto ist bereits eingerichtet. Eine erneute Einrichtung ist nicht erforderlich.",
       "cannot_connect": "Die Authentifizierung war erfolgreich, aber die MyQ-Geräteerkennung war nicht erreichbar.",
-      "no_devices": "In diesem MyQ-Konto wurden keine Garagentore oder Kameras gefunden.",
+      "no_devices": "In diesem MyQ-Konto wurden keine Garagentore, Kameras oder Lichtsteuerungen gefunden.",
       "reauth_successful": "MyQ wurde erfolgreich erneut verbunden.",
       "unknown": "MyQ hat eine unerwartete Antwort zurückgegeben."
     }
@@ -102,6 +102,17 @@
       },
       "active_fault": {
         "name": "Aktiver Fehler"
+      },
+      "keypad_streaming": {
+        "name": "Videoübertragung"
+      },
+      "keypad_session_problem": {
+        "name": "Sitzungsproblem"
+      }
+    },
+    "light": {
+      "work_light": {
+        "name": "Beleuchtung"
       }
     },
     "cover": {
@@ -111,16 +122,70 @@
     },
     "sensor": {
       "battery_backup_state": {
-        "name": "Status der Notstrombatterie"
+        "name": "Status der Notstrombatterie",
+        "state": {
+          "charged": "Geladen"
+        }
       },
       "absolute_cycle_count": {
-        "name": "Gesamtzahl der Zyklen"
+        "name": "Gesamtzahl der Zyklen",
+        "unit_of_measurement": "Zyklen"
       },
       "service_cycle_count": {
-        "name": "Zyklen seit der Wartung"
+        "name": "Zyklen seit der Wartung",
+        "unit_of_measurement": "Zyklen"
       },
       "last_activation_source": {
-        "name": "Letzte Auslösequelle"
+        "name": "Letzte Auslösequelle",
+        "state": {
+          "myq_app": "MyQ-App"
+        }
+      },
+      "keypad_battery": {
+        "name": "Batterie"
+      },
+      "keypad_power_state": {
+        "name": "Gemeldeter Energiezustand",
+        "state": {
+          "fp": "Volle Leistung",
+          "lpds": "Tiefschlaf"
+        }
+      },
+      "keypad_power_sample_time": {
+        "name": "Zeitpunkt der Batteriemessung"
+      },
+      "keypad_session_state": {
+        "name": "Sitzungsstatus",
+        "state": {
+          "idle": "Inaktiv",
+          "connecting": "Verbindung wird hergestellt",
+          "streaming": "Übertragung läuft",
+          "error": "Fehler"
+        }
+      },
+      "keypad_session_errors": {
+        "name": "Sitzungsfehler"
+      },
+      "keypad_startup_time": {
+        "name": "Letzte Startdauer"
+      },
+      "keypad_active_consumers": {
+        "name": "Aktive Videoempfänger"
+      },
+      "keypad_credential_renewals": {
+        "name": "Erneuerungen der Zugangsdaten"
+      },
+      "keypad_transport": {
+        "name": "Videoübertragungsweg",
+        "state": {
+          "idle": "Inaktiv",
+          "lan": "Lokales Netzwerk",
+          "p2p": "Direktverbindung",
+          "cloud_relay": "Cloud-Relay"
+        }
+      },
+      "keypad_snapshot_time": {
+        "name": "Zeitpunkt des Standbilds"
       },
       "keypad_recording_status": {
         "name": "Aufnahmestatus"
@@ -135,27 +200,79 @@
       }
     },
     "button": {
+      "keypad_refresh_power": {
+        "name": "Batterie- und Energiezustand aktualisieren"
+      },
       "keypad_record": {
         "name": "Clip aufnehmen"
       },
       "keypad_cancel_recording": {
         "name": "Aufnahme abbrechen"
       }
+    },
+    "switch": {
+      "lockmode": {
+        "name": "Fernbedienungen sperren"
+      },
+      "worklight_settings": {
+        "name": "Bewegungsgesteuerte Beleuchtung"
+      }
+    },
+    "number": {
+      "timetoclose": {
+        "name": "Zeit bis zum automatischen Schließen"
+      },
+      "lighttimer": {
+        "name": "Beleuchtungsdauer"
+      }
     }
   },
   "exceptions": {
+    "work_light_unsupported": {
+      "message": "Die Kamera meldet keine Unterstützung für die Steuerung der Arbeitsleuchte."
+    },
     "command_failed": {
       "message": "Der MyQ-Befehl für das Garagentor ist fehlgeschlagen."
     },
     "camera_image_failed": {
       "message": "Das Standbild der MyQ-Kamera konnte nicht abgerufen werden."
+    },
+    "invalid_auth": {
+      "message": "MyQ hat die gespeicherte Anmeldung abgelehnt. Authentifiziere das Konto erneut."
+    },
+    "cannot_connect": {
+      "message": "Verbindung zu MyQ nicht möglich."
+    },
+    "api_error": {
+      "message": "Unerwarteter MyQ-Fehler. Details findest du in den Protokollen."
+    },
+    "update_failed": {
+      "message": "Die MyQ-Gerätedaten konnten nicht aktualisiert werden."
+    },
+    "keypad_power_refresh_failed": {
+      "message": "Der Batterie- und Energiezustand des Tastenfelds konnte nicht aktualisiert werden."
+    },
+    "keypad_recording_not_keypad": {
+      "message": "Wähle eine Video-Keypad-Kamera aus."
+    },
+    "keypad_recording_active": {
+      "message": "Eine Keypad-Aufnahme läuft bereits."
+    },
+    "keypad_recording_duration_invalid": {
+      "message": "Die Aufnahmedauer muss 5 bis 300 Sekunden betragen."
+    },
+    "keypad_recording_cooldown": {
+      "message": "Die Wartezeit zwischen Keypad-Aufnahmen ist noch aktiv."
+    },
+    "keypad_camera_unavailable": {
+      "message": "Die Keypad-Kamera ist nicht verfügbar."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "MyQ",
-        "description": "Das Livebild muss von der privaten IP-Adresse der Kamera im lokalen Netzwerk kommen. Für die Autorisierung und den Verbindungsaufbau wird weiterhin die Cloud benötigt. Ist die Kamera im lokalen Netzwerk nicht erreichbar, schlägt die Wiedergabe fehl, ohne eine öffentliche Adresse zu verwenden. Eine Änderung dieser Einstellung beendet aktive Kameraverbindungen. Standbilder werden weiterhin aus der Cloud abgerufen.\n\nLege die Standardwerte für Aufnahmen des Video-Tastenfelds fest. Die Aufbewahrungsdauer gilt für neue Clips. Mit 0 bleiben sie unbegrenzt erhalten. Längere oder häufigere Aufnahmen verbrauchen mehr Batterie.",
+        "title": "Übertragung von Kameravideos",
+        "description": "Das Livebild muss von der privaten IP-Adresse der Kamera im lokalen Netzwerk kommen. Für die Autorisierung und den Verbindungsaufbau wird weiterhin die Cloud benötigt. Ist die Kamera im lokalen Netzwerk nicht erreichbar, schlägt die Wiedergabe fehl, ohne eine öffentliche Adresse zu verwenden. Eine Änderung dieser Einstellung beendet aktive Kameraverbindungen. Standbilder werden weiterhin aus der Cloud abgerufen.",
         "data": {
           "camera_lan_only": "Livevideo nur über das lokale Netzwerk zulassen",
           "recording_duration": "Standardaufnahmedauer (Sekunden)",

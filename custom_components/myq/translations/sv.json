@@ -76,7 +76,7 @@
     "abort": {
       "already_configured": "Det här MyQ-kontot är redan konfigurerat. Ingen ytterligare konfiguration behövs.",
       "cannot_connect": "Autentiseringen lyckades, men MyQ:s enhetsidentifiering gick inte att nå.",
-      "no_devices": "Inga garageportar eller kameror hittades på det här MyQ-kontot.",
+      "no_devices": "Inga garageportar, kameror eller belysningskontroller hittades på det här MyQ-kontot.",
       "reauth_successful": "MyQ har återanslutits.",
       "unknown": "MyQ returnerade ett oväntat svar."
     }
@@ -102,6 +102,17 @@
       },
       "active_fault": {
         "name": "Aktivt fel"
+      },
+      "keypad_streaming": {
+        "name": "Videoströmning"
+      },
+      "keypad_session_problem": {
+        "name": "Sessionsproblem"
+      }
+    },
+    "light": {
+      "work_light": {
+        "name": "Belysning"
       }
     },
     "cover": {
@@ -111,16 +122,70 @@
     },
     "sensor": {
       "battery_backup_state": {
-        "name": "Status för reservbatteri"
+        "name": "Status för reservbatteri",
+        "state": {
+          "charged": "Laddad"
+        }
       },
       "absolute_cycle_count": {
-        "name": "Totalt antal cykler"
+        "name": "Totalt antal cykler",
+        "unit_of_measurement": "cykler"
       },
       "service_cycle_count": {
-        "name": "Cykler sedan service"
+        "name": "Cykler sedan service",
+        "unit_of_measurement": "cykler"
       },
       "last_activation_source": {
-        "name": "Senaste aktiveringskälla"
+        "name": "Senaste aktiveringskälla",
+        "state": {
+          "myq_app": "MyQ-app"
+        }
+      },
+      "keypad_battery": {
+        "name": "Batteri"
+      },
+      "keypad_power_state": {
+        "name": "Rapporterat strömläge",
+        "state": {
+          "fp": "Full effekt",
+          "lpds": "Djup vila"
+        }
+      },
+      "keypad_power_sample_time": {
+        "name": "Tidpunkt för batterimätning"
+      },
+      "keypad_session_state": {
+        "name": "Sessionsstatus",
+        "state": {
+          "idle": "Inaktiv",
+          "connecting": "Ansluter",
+          "streaming": "Strömmar",
+          "error": "Fel"
+        }
+      },
+      "keypad_session_errors": {
+        "name": "Sessionsfel"
+      },
+      "keypad_startup_time": {
+        "name": "Senaste uppstartstid"
+      },
+      "keypad_active_consumers": {
+        "name": "Aktiva videomottagare"
+      },
+      "keypad_credential_renewals": {
+        "name": "Förnyelser av inloggningsuppgifter"
+      },
+      "keypad_transport": {
+        "name": "Videotransport",
+        "state": {
+          "idle": "Inaktiv",
+          "lan": "Lokalt nätverk",
+          "p2p": "Direktanslutning",
+          "cloud_relay": "Molnrelä"
+        }
+      },
+      "keypad_snapshot_time": {
+        "name": "Tidpunkt för ögonblicksbild"
       },
       "keypad_recording_status": {
         "name": "Inspelningsstatus"
@@ -135,27 +200,79 @@
       }
     },
     "button": {
+      "keypad_refresh_power": {
+        "name": "Uppdatera batteri- och strömstatus"
+      },
       "keypad_record": {
         "name": "Spela in klipp"
       },
       "keypad_cancel_recording": {
         "name": "Avbryt inspelning"
       }
+    },
+    "switch": {
+      "lockmode": {
+        "name": "Spärr för fjärrkontroller"
+      },
+      "worklight_settings": {
+        "name": "Rörelseaktiverad belysning"
+      }
+    },
+    "number": {
+      "timetoclose": {
+        "name": "Tid till automatisk stängning"
+      },
+      "lighttimer": {
+        "name": "Belysningstid"
+      }
     }
   },
   "exceptions": {
+    "work_light_unsupported": {
+      "message": "Kameran rapporterar inget stöd för styrning av arbetsbelysningen."
+    },
     "command_failed": {
       "message": "MyQ-kommandot för garageporten misslyckades."
     },
     "camera_image_failed": {
       "message": "Det gick inte att hämta en stillbild från MyQ-kameran."
+    },
+    "invalid_auth": {
+      "message": "MyQ avvisade den sparade inloggningen. Autentisera kontot igen."
+    },
+    "cannot_connect": {
+      "message": "Det går inte att ansluta till MyQ."
+    },
+    "api_error": {
+      "message": "Oväntat MyQ-fel. Se loggarna för mer information."
+    },
+    "update_failed": {
+      "message": "Det gick inte att uppdatera MyQ-enheternas data."
+    },
+    "keypad_power_refresh_failed": {
+      "message": "Det gick inte att uppdatera knappsatsens batteri- och strömstatus."
+    },
+    "keypad_recording_not_keypad": {
+      "message": "Välj en Video Keypad-kamera."
+    },
+    "keypad_recording_active": {
+      "message": "En inspelning från knappsatsen pågår redan."
+    },
+    "keypad_recording_duration_invalid": {
+      "message": "Inspelningens längd måste vara 5 till 300 sekunder."
+    },
+    "keypad_recording_cooldown": {
+      "message": "Väntetiden mellan inspelningar från knappsatsen är fortfarande aktiv."
+    },
+    "keypad_camera_unavailable": {
+      "message": "Knappsatsens kamera är inte tillgänglig."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "MyQ",
-        "description": "Kräv att direktsänd video kommer från kamerans privata IP-adress i det lokala nätverket. Auktorisering och upprättande av anslutningen kräver fortfarande åtkomst till molnet. Om kameran inte kan nås i det lokala nätverket misslyckas uppspelningen utan att någon publik adress används. Om du ändrar inställningen stängs aktiva kamerasessioner. Stillbilder hämtas fortfarande från molnet.\n\nVälj standardinställningar för inspelningar från videoknappsatsen. Lagringstiden gäller för nya klipp. Ange 0 för att behålla dem på obestämd tid. Längre eller tätare inspelningar förbrukar mer batteri.",
+        "title": "Överföring av kameravideo",
+        "description": "Kräv att direktsänd video kommer från kamerans privata IP-adress i det lokala nätverket. Auktorisering och upprättande av anslutningen kräver fortfarande åtkomst till molnet. Om kameran inte kan nås i det lokala nätverket misslyckas uppspelningen utan att någon publik adress används. Om du ändrar inställningen stängs aktiva kamerasessioner. Stillbilder hämtas fortfarande från molnet.",
         "data": {
           "camera_lan_only": "Tillåt direktsänd video endast via det lokala nätverket",
           "recording_duration": "Standardlängd för inspelningar (sekunder)",

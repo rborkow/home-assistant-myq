@@ -8,6 +8,8 @@ from .models import MyQCamera
 
 
 class KeypadRecordingEntity(CoordinatorEntity[MyQDataUpdateCoordinator]):
+    """Base for a Video Keypad's local-recording controls and sensors."""
+
     _attr_has_entity_name = True
 
     def __init__(self, coordinator: MyQDataUpdateCoordinator, camera: MyQCamera, key: str) -> None:
@@ -21,5 +23,6 @@ class KeypadRecordingEntity(CoordinatorEntity[MyQDataUpdateCoordinator]):
 
     @property
     def available(self) -> bool:
+        """Report availability only while the keypad camera is still discovered."""
         camera = self.coordinator.cameras.get(self._serial)
         return super().available and camera is not None and camera.device_model == "vkp-camera"

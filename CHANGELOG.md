@@ -2,6 +2,119 @@
 
 <!-- version list -->
 
+## v0.2.23 (2026-12-01)
+
+Fix Work Light discovery and camera option reloads
+
+- Show Work Light controls only for cameras identified by myQ as Work Light devices.
+- Read the switch state from the camera and keep the opener lamp sensor independent.
+- Toggle Work Light using the camera's latest reported state.
+- Reload the integration through Home Assistant when the camera transport policy changes.
+
+
+## v0.2.22 (2026-11-30)
+
+Add debug logging for myQ device discovery
+
+- Log the full /Devices response at DEBUG during device refreshes
+
+
+## v0.2.21 (2026-11-30)
+
+Add garage work light diagnostics
+
+- Log the camera's reported light types and switch states when the work light control is used
+- Log when a settings update is attempted and when myQ rejects an unsupported operation
+- Document how to compare camera light states with the wall control
+
+
+## v0.2.20 (2026-11-29)
+
+Add garage opener work light control
+
+- Add a Home Assistant light entity that sends on/off commands through the attached camera when it supports Worklight.
+
+
+## v0.2.19 (2026-11-28)
+
+Prevent unnecessary myQ reauthentication
+
+- Treat HTTP 403 on optional opener settings as a setting access denial.
+
+
+## v0.2.18 (2026-11-28)
+
+Add opener settings and improve sign-in error handling
+
+- Expose auto-close and light timers, remote lockout and motion-activated lighting on supported openers
+- Confirm setting changes and resume missed settings checks when an opener comes back online
+- Distinguish sign-in denial from browser verification and handle expired credentials during settings updates
+- Separate video frame assembly from RTP statistics
+- Document garage door polling, camera streaming and Frigate RTSP setup and recovery
+
+
+## v0.2.17 (2026-11-18)
+
+Reduce camera overhead and separate keypad diagnostics
+
+- Limit passive preview decoding while preserving the latest frame
+- Share failed camera preparation cooldowns across viewers
+- Separate keypad diagnostics and cache lifecycle from device polling
+- Add regression coverage for throttling, retries and cleanup
+
+
+## v0.2.16 (2026-11-18)
+
+Add light controls and improve Video Keypad support
+
+- Add standalone MyQ light discovery, on/off controls, and light-only account setup
+- Wake sleeping Video Keypads and share live video sessions
+- Persist passive keypad previews and complete snapshot-time translations
+- Handle request timeouts and clean up preloaded camera streams
+- Refresh WebRTC providers after camera recovery
+- Update light-control translations and documentation
+
+
+## v0.2.15 (2026-11-16)
+
+Add Video Keypad diagnostics and manual power refresh
+
+- Expose cached battery, power mode and shared video session diagnostics.
+- Add manual power refresh with persistent caching, expiry and shutdown cleanup.
+- Complete diagnostic translations across all 16 supported languages.
+- Add regression coverage for diagnostics, session lifecycle and localization.
+- Simplify contribution and security documentation.
+
+
+## v0.2.14 (2026-11-16)
+
+Improve localization and integration maintainability
+
+- Add Ukrainian, Finnish and Norwegian Bokmål, with 16 complete translations.
+- Localize errors, sensor states and cycle units.
+- Simplify camera transport and stream handling, and enforce source checks.
+- Close sign-in sessions when configuration flows are dismissed.
+- Define contribution scope and review requirements.
+
+
+## v0.2.13 (2026-11-12)
+
+Fix live video selection for attached cameras
+
+- Resolve cameras by their exact destination when no opener matches.
+- Request camera aliases only when needed, with a five-second timeout.
+- Add regression coverage for camera selection, timeouts, and session cleanup.
+
+
+## v0.2.12 (2026-11-12)
+
+Add optional LAN-only camera video
+
+- Add a setting that restricts live video to the camera's private LAN address and negotiated UDP ports.
+- Keep the setting disabled by default and reload the integration when it changes.
+- Translate the camera video setting into all 13 supported languages.
+
+
 ## v0.2.11 (2026-11-08)
 
 Reduce MyQ cloud request volume

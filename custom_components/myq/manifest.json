@@ -6,12 +6,12 @@
     "stream"
   ],
   "codeowners": [
-    "@bvdcode"
+    "@rborkow"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/bvdcode/home-assistant-myq",
+  "documentation": "https://github.com/rborkow/home-assistant-myq",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/bvdcode/home-assistant-myq/issues",
-  "version": "0.2.11"
+  "issue_tracker": "https://github.com/rborkow/home-assistant-myq/issues",
+  "version": "0.2.23-rec.1"
 }

@@ -6,11 +6,21 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from aiohttp import ClientConnectionError
 from homeassistant.components.camera import CameraEntityFeature, async_get_image
+from homeassistant.components.camera.const import StreamType
+from homeassistant.components.camera.helper import get_camera_from_entity_id
+from homeassistant.components.camera.prefs import DynamicStreamSettings
+from homeassistant.components.camera.webrtc import (
+    CameraWebRTCProvider,
+    async_register_webrtc_provider,
+)
+from homeassistant.components.stream import Stream
+from homeassistant.components.stream.core import STREAM_SETTINGS_NON_LL_HLS
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.myq.camera import SNAPSHOT_FRAME_INTERVAL, MyQCameraEntity
@@ -61,8 +71,12 @@ async def test_live_stream_is_available_only_for_tc_camera() -> None:
         stream_class.assert_called_once_with(
             tc_entity._async_stream_target,
             coordinator.client.async_access_token,
+            idle_seconds=None,
+            on_snapshot=None,
             lan_only=False,
             fallback_target_supplier=tc_entity._async_camera_target,
+            on_diagnostic=None,
+            prepare_on_disconnect=False,
         )
         assert (await tc_entity._async_stream_target()).opener_serial == "door-1"
         coordinator.client.async_get_camera_alias.assert_not_called()
@@ -91,6 +105,34 @@ async def test_live_stream_starts_fresh_after_entity_is_re_added() -> None:
 
         assert await entity.stream_source() == "http://127.0.0.1:1234/test.h264"
     assert stream_class.call_count == 2
+
+
+async def test_removing_preloaded_stream_stops_worker_without_changing_preferences(
+    hass: HomeAssistant,
+) -> None:
+    entity, _ = _entity(DOOR)
+    settings = DynamicStreamSettings(preload_stream=True)
+    stream = Stream(
+        hass,
+        "http://127.0.0.1:1234/test.h264",
+        {},
+        STREAM_SETTINGS_NON_LL_HLS,
+        settings,
+    )
+    with patch.object(stream, "_run_worker", stream._thread_quit.wait):
+        await stream.start()
+    worker = stream._thread
+    assert worker is not None and worker.is_alive()
+    entity.stream = stream
+
+    try:
+        await entity.async_will_remove_from_hass()
+
+        assert not worker.is_alive()
+        assert settings.preload_stream is True
+    finally:
+        stream._thread_quit.set()
+        await hass.async_add_executor_job(worker.join, 1)
 
 
 async def test_concurrent_snapshot_requests_share_one_capture() -> None:
@@ -207,6 +249,7 @@ async def test_setup_adds_camera_only_for_doors_with_cameras(hass: HomeAssistant
     entry.add_to_hass(hass)
     other_door = replace(DOOR, serial_number="door-2", name="Side garage", camera=None)
     client = MagicMock()
+    client.async_read_opener_setting = AsyncMock(return_value=None)
     client.async_get_devices = AsyncMock(return_value=MyQDevices((DOOR, other_door)))
     client.async_get_camera_image = AsyncMock(return_value=IMAGE)
 
@@ -252,6 +295,82 @@ async def test_setup_adds_camera_only_for_doors_with_cameras(hass: HomeAssistant
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize(("camera_online", "opener_online"), [(False, True), (True, False)])
+async def test_webrtc_is_restored_when_camera_becomes_available(
+    hass: HomeAssistant,
+    camera_online: bool,
+    opener_online: bool,
+) -> None:
+    assert await async_setup_component(hass, "camera", {})
+    provider = MagicMock(spec=CameraWebRTCProvider)
+    provider.async_is_supported.return_value = True
+    async_register_webrtc_provider(hass, provider)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=EMAIL,
+        title=EMAIL,
+        data={
+            CONF_EMAIL: EMAIL,
+            CONF_MFA_METHOD: MFA_METHOD_EMAIL,
+            CONF_TOKENS: {
+                "access_token": "access",
+                "refresh_token": "refresh",
+                "expires_at": 9876543210.0,
+            },
+        },
+    )
+    entry.add_to_hass(hass)
+    assert DOOR.camera is not None
+    offline_door = replace(
+        DOOR, online=opener_online, camera=replace(DOOR.camera, online=camera_online)
+    )
+    client = MagicMock()
+    client.async_read_opener_setting = AsyncMock(return_value=None)
+    client.async_get_devices = AsyncMock(return_value=MyQDevices((offline_door,)))
+
+    with (
+        patch("custom_components.myq.MyQClient", return_value=client),
+        patch("custom_components.myq.camera.TendLiveStream") as stream_class,
+    ):
+        live = stream_class.return_value
+        live.source_url = AsyncMock(return_value="http://127.0.0.1:1234/test.h264")
+        live.close = AsyncMock()
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        try:
+            camera_id = er.async_get(hass).async_get_entity_id("camera", DOMAIN, "door-1_camera")
+            assert camera_id is not None
+            camera = get_camera_from_entity_id(hass, camera_id)
+            assert hass.states.is_state(camera_id, STATE_UNAVAILABLE)
+            assert camera.camera_capabilities.frontend_stream_types == {StreamType.HLS}
+            provider.async_is_supported.assert_not_called()
+
+            runtime = cast(MyQRuntimeData, entry.runtime_data)
+
+            def source_url() -> str:
+                runtime.coordinator.async_update_listeners()
+                return "http://127.0.0.1:1234/test.h264"
+
+            live.source_url.side_effect = source_url
+            client.async_get_devices.return_value = MyQDevices((DOOR,))
+            await runtime.coordinator.async_refresh()
+            await hass.async_block_till_done()
+
+            assert hass.states.is_state(camera_id, "idle")
+            assert camera.camera_capabilities.frontend_stream_types == {
+                StreamType.HLS,
+                StreamType.WEB_RTC,
+            }
+            provider.async_is_supported.assert_called_once_with("http://127.0.0.1:1234/test.h264")
+
+            await runtime.coordinator.async_refresh()
+            await hass.async_block_till_done()
+            provider.async_is_supported.assert_called_once()
+        finally:
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
 
 
 def _entity(door: GarageDoor) -> tuple[MyQCameraEntity, MagicMock]:
@@ -302,7 +421,7 @@ async def test_keypad_recording_enrolls_only_completed_clip_and_enforces_cooldow
         coordinator.recordings.async_add.assert_awaited_once_with(
             result.path, serial=KEYPAD.serial_number
         )
-        with pytest.raises(HomeAssistantError, match="cooldown"):
+        with pytest.raises(HomeAssistantError, match="keypad_recording_cooldown"):
             await entity.async_record_keypad(5)
         record.assert_awaited_once()
         assert coordinator.recordings.status[KEYPAD.serial_number] == "completed"
@@ -383,7 +502,7 @@ async def test_record_returns_while_recording_continues_outside_caller_task(
         assert task is not None and not task.done()
         assert caller is not task
         assert coordinator.recordings.status[KEYPAD.serial_number] == "recording"
-        with pytest.raises(HomeAssistantError, match="already active"):
+        with pytest.raises(HomeAssistantError, match="keypad_recording_active"):
             await entity.async_record_keypad(5)
         release.set()
         await asyncio.wait_for(task, 2)
@@ -419,7 +538,7 @@ async def test_background_failure_is_reported_by_event_not_raised(
 async def test_recording_rejects_non_keypad_without_opening_stream() -> None:
     entity, _ = _entity(DOOR)
     with patch.object(entity, "stream_source", new_callable=AsyncMock) as source:
-        with pytest.raises(HomeAssistantError, match="Video Keypad"):
+        with pytest.raises(HomeAssistantError, match="keypad_recording_not_keypad"):
             await entity.async_record_keypad(5)
         source.assert_not_awaited()
 
@@ -466,8 +585,12 @@ async def test_camera_passes_lan_only_option_to_shared_stream() -> None:
         factory.assert_called_once_with(
             entity._async_stream_target,
             coordinator.client.async_access_token,
+            idle_seconds=None,
+            on_snapshot=None,
             lan_only=True,
             fallback_target_supplier=entity._async_camera_target,
+            on_diagnostic=None,
+            prepare_on_disconnect=False,
         )
 
 
