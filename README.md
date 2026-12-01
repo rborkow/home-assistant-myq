@@ -8,9 +8,14 @@
 > everything else upstream.
 >
 > **Install:** in Home Assistant, open **Settings → Marketplace → Add from link** and
-> enter `rborkow/home-assistant-myq`. Both versions use the `myq` domain, so first
-> remove upstream MyQ **from the Marketplace** (this removes its files), leave the MyQ
-> entry under **Devices & services** alone, then install this one and restart.
+> enter `rborkow/home-assistant-myq`.
+>
+> **Switching from upstream:** both versions use the `myq` domain, and the Marketplace
+> installs only one of them and will not uninstall an integration that is still set up.
+> To switch, uninstall upstream MyQ with **Delete and uninstall**, which also deletes
+> its MyQ devices and entities. Then install this version, restart and sign in to MyQ
+> again. Entities are recreated and usually get the same entity IDs. Check automations
+> and dashboards that refer to them. Switching back to upstream works the same way.
 
 [![CI](https://github.com/bvdcode/home-assistant-myq/actions/workflows/ci.yml/badge.svg)](https://github.com/bvdcode/home-assistant-myq/actions/workflows/ci.yml)
 [![HACS](https://github.com/bvdcode/home-assistant-myq/actions/workflows/hacs.yml/badge.svg)](https://github.com/bvdcode/home-assistant-myq/actions/workflows/hacs.yml)

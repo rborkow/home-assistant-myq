@@ -9,7 +9,7 @@
     "@rborkow"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/rborkow/home-assistant-myq",
+  "documentation": "https://github.com/rborkow/home-assistant-myq/tree/release/local-recording",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/rborkow/home-assistant-myq/issues",
